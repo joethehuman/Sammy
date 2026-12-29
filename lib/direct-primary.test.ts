@@ -367,6 +367,58 @@ test("an invalid decision gets exactly one repair request", async (t) => {
   assert.match(calls[1].body.messages[0].content, /Return one complete JSON action\./u);
 });
 
+function selectedFileDecision() {
+  const turn = request();
+  turn.conversation.capabilities.project = true;
+  turn.conversation.permissions.projects = true;
+  turn.conversation.selectedAsset = {
+    kind: "pdf",
+    ref: "file:00000000-0000-4000-8000-000000000001",
+    title: "Cloud journal",
+  };
+  turn.conversation.question = "Please move the date to the top.";
+  return managedPrimaryDecision(scope, 0, "STATIC PERSONA", turn, new AbortController().signal, {
+    deadline: Date.now() + 120_000,
+    prepareReply() {},
+  });
+}
+
+test("a selected file needs an explicit choice between editing and using it as input", async (t) => {
+  const first = { kind: "project", brief: "Put the date at the top." };
+  const fixed = { ...first, reviseAsset: true };
+  const calls = setup(
+    t,
+    "deepseek-v4.1-flash",
+    [first, fixed].map((o) => () => stream(JSON.stringify(o))),
+  );
+  assert.deepEqual(await selectedFileDecision(), fixed);
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].body.messages[0].content, /reviseAsset:true.*reviseAsset:false/);
+});
+
+test("a second ambiguous response cannot launch a project or create a new file", async (t) => {
+  const ambiguous = () => stream('{"kind":"project","brief":"Use the attachment."}');
+  const calls = setup(t, "deepseek-v4.1-flash", [ambiguous, ambiguous]);
+  assert.equal((await selectedFileDecision()).kind, "say");
+  assert.equal(calls.length, 2);
+});
+
+test("an explicit input, separate delivery, restore or question needs no extra decision", async (t) => {
+  const options = [
+    { kind: "project", reviseAsset: false, brief: "Make a chart using the table." },
+    { kind: "project", separateFile: true, brief: "Make a second table." },
+    { kind: "project", operation: "restore", assetRef: "file:00000000-0000-4000-8000-000000000001" },
+    { kind: "say", text: "The title is above the date." },
+  ];
+  const calls = setup(
+    t,
+    "deepseek-v4.1-flash",
+    options.map((o) => () => stream(JSON.stringify(o))),
+  );
+  for (const option of options) assert.deepEqual(await selectedFileDecision(), option);
+  assert.equal(calls.length, options.length);
+});
+
 test("a failed repair falls back to a safe reply without a third request", async (t) => {
   const failed = setup(t, "openai-gpt-6.1-terra", [
     () => stream('{"kind":"say","text":'),

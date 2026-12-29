@@ -28,6 +28,7 @@ export type PrimaryInput = {
   capabilitiesFingerprint: string;
   history: History;
   privateGoogle?: boolean;
+  requireFileIntent?: boolean;
   refresh?: boolean;
 };
 const promptDigest = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -101,7 +102,7 @@ export function primaryInput(
     current.selectedAsset &&
     "ref" in current.selectedAsset &&
     current.selectedAsset.ref.startsWith("file:") &&
-    ["file", "pdf", "game"].includes(current.selectedAsset.kind);
+    (current.selectedAsset.kind === "file" || current.selectedAsset.kind === "pdf");
   const contract = [
     messages &&
       "The member sent more messages before you finished replying. Earlier unanswered messages are in interrupted. Follow the latest correction or cancellation. A side question alone leaves the original request in place. Answer it too, in the acknowledgement when starting or changing work.",
@@ -163,7 +164,10 @@ export function primaryInput(
         "Use asset_search then asset_versions to compare, recover or copy earlier work. Rely only on reviewed evidence.",
         !selectedFile &&
           "For a game, designed PDF or project file revision use project with the exact assetRef and reviseAsset:true to restore that version’s source.",
-        "For reuse elsewhere omit reviseAsset. Explain missing sources before a rebuild.",
+        selectedFile
+          ? "For a project using this file only as input, set reviseAsset:false."
+          : "For reuse elsewhere omit reviseAsset.",
+        "Explain missing sources before a rebuild.",
       ]
         .filter(Boolean)
         .join(" "),
@@ -187,6 +191,7 @@ export function primaryInput(
     instructions,
     history,
     ...(current.privateGoogle && { privateGoogle: true }),
+    ...(selectedFile && { requireFileIntent: true }),
     capabilitiesFingerprint: promptDigest(JSON.stringify([current.permissions, permissions])),
     current: JSON.stringify({
       conversation: {

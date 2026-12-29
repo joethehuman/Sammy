@@ -89,8 +89,8 @@ export async function managedPrimaryDecision(
     }
     onText(text);
   };
-  const ask = async (input: ReturnType<typeof primaryInput>) =>
-    (await streamInference(
+  const ask = async (input: PrimaryInput) => {
+    const raw = await streamInference(
       {
         model,
         messages: primaryMessages(input),
@@ -101,10 +101,31 @@ export async function managedPrimaryDecision(
       deadline,
       scope.profileId,
       signal,
-    )) ?? "";
+    );
+    const parsed = parsePrimaryAction(raw ?? "", enabled);
+    if (input.requireFileIntent && "decision" in parsed && parsed.decision.kind === "project") {
+      const choice = parsed.decision;
+      // Reusing a file as input starts a separate history. Never infer that
+      // choice from a missing flag or try to infer an edit from the filename.
+      if (
+        choice.reviseAsset === undefined &&
+        !choice.operation &&
+        !choice.newProject &&
+        !choice.separateFile &&
+        !choice.threadOnly &&
+        !choice.answerOnly
+      ) {
+        return {
+          problem:
+            "Use reviseAsset:true for an edit or reviseAsset:false for input only. If unclear, ask the member.",
+        };
+      }
+    }
+    return parsed;
+  };
   const input = primaryInput(guide, request, preparation.instructions, preparation.deviceActions);
   const prompt = preserveInput ? await preserveInput(key, input) : input;
-  let parsed = parsePrimaryAction(await ask(prompt), enabled);
+  let parsed = await ask(prompt);
   if ("problem" in parsed || parsed.decision.kind === "refresh_context") {
     // Every call already carries the full context. One correction names the problem.
     await preparation.resetPreview?.();
@@ -119,10 +140,7 @@ export async function managedPrimaryDecision(
         " The full current instructions and available history follow. Reply directly if you can answer, or return one valid enabled action.",
     };
     const repairKey = key + "-repair";
-    parsed = parsePrimaryAction(
-      await ask(preserveInput ? await preserveInput(repairKey, refreshed) : refreshed),
-      enabled,
-    );
+    parsed = await ask(preserveInput ? await preserveInput(repairKey, refreshed) : refreshed);
   }
   const decision =
     "decision" in parsed && parsed.decision.kind !== "refresh_context"
