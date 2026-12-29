@@ -107,6 +107,23 @@ test("each request includes the current guide, approvals, permissions and facts"
   assert.doesNotMatch(corrected, /Some sea otters eat sea urchins/);
 });
 
+test("a new request stays distinct from the preceding project delivery", () => {
+  const turn = request();
+  turn.conversation.voice = false;
+  turn.conversation.question = "Make a printable cloud journal.";
+  turn.conversation.history = [reply("earlier", "Make a table.", "The table is ready to download.")];
+  const [system, user] = primaryMessages(primaryInput("guide", turn));
+  assert.match(system.content, /latest message is conversation\.question/);
+  assert.match(system.content, /history only to understand earlier turns and resolve references/);
+  assert.doesNotMatch(system.content, /cloud journal|table is ready/);
+  const [current, previous] = user.content.split("\n").map((line) => JSON.parse(line));
+  assert.equal(current.conversation.question, turn.conversation.question);
+  assert.deepEqual(previous.historyIds, ["earlier"]);
+  assert.equal(previous.history[0].answer, turn.conversation.history[0].answer);
+  turn.conversation.history = [];
+  assert.deepEqual(primaryMessages(primaryInput("guide", turn))[0], system);
+});
+
 test("private primary inputs retain their lane on exact-wire replay", () => {
   const work = request();
   work.conversation.privateGoogle = true;

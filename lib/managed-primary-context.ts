@@ -155,6 +155,7 @@ export function primaryInput(
     chatTools.recall_search &&
       "When asked to check past conversations, first use recall_search with scope history. Only returned, approved member statements show what they said. Never invent dialogue, imply a lookup you haven’t made or offer to store a lookup result.",
     deviceInstructions,
+    "The member's latest message is conversation.question. Respond to that message now. Use history only to understand earlier turns and resolve references. Earlier requests and status updates belong to the past.",
   ]
     .filter(Boolean)
     .join("\n");
