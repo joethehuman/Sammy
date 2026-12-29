@@ -1,0 +1,12 @@
+{
+  "public/game-boy/BINJGB-LICENSE.md": "dba8b314be3f42a97f2d286074dc6ad42e47c584fd1c3680f651d97a01644cdf",
+  "public/game-boy/BINJGB-LICENSE.txt": "5a7b61a51a5efb789721b3480b502f324094911aeca46937956c561b52638009",
+  "public/game-boy/CHROMATIC-LICENSE.txt": "321d33e79d82d095b33a17ecadea7cfa95300d3713a1cd89a900381a3ad97836",
+  "public/game-boy/GB-STUDIO-LICENSE.txt": "203383ffb940ebe22bc653e3f2f7dd5b6434807ed31de8fbe22e6f165397af83",
+  "public/game-boy/binjgb.js": "0d8d628de318d0867f223797e16e8d598760ccf7f2c5a23aad12d4e46bc18cac",
+  "public/game-boy/binjgb.wasm": "69aa17be45fec5fde585af4f39ed850b5d64107ec094a6482f316fef2fe7c945",
+  "public/game-boy/chromatic-codex.webp": "fc485392a920aee5b546aca91b92fcf6cef1f87ac389171f9f5510ed978670c0",
+  "public/game-boy/chromatic-wide.webp": "ea186f931c444f1d956c9697e082e1e675e28f99e31741e722aa6a9a855c9828",
+  "workspace/game-studio/vendor/gb-studio-cli-4.3.2.tgz": "b7d9c9eaf67cbc1a0e189a96d18244e901327c407d686baf4b8c8d4ece1394b6",
+  "workspace/game-studio/vendor/modretro-samples-1.0.35.tgz": "aa89afee110a936107b8b99e1ca389e221d246cf1a1bfede92d2eaff5abfbd2a"
+}

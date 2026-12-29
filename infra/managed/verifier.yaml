@@ -1,0 +1,6 @@
+# Isolated Projects verifier. Do not add credentials, an agent or host access.
+name: sammy-verifier
+harness: none
+size: mars-2vcpu-4gb
+idle_timeout: 5m
+egress: []

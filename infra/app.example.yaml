@@ -1,0 +1,87 @@
+# New App Platform installations only. Start at docs/start/digitalocean.md.
+# Replace the repository and VPC in a private copy. Set secrets per component.
+# No public registration, Projects, voice, devices or external tools are enabled.
+name: sammy-example
+region: nyc
+vpc:
+  id: REPLACE_WITH_VPC_UUID
+ingress:
+  rules:
+    - match:
+        path:
+          prefix: /
+      component:
+        name: web
+services:
+  - name: web
+    github:
+      repo: OWNER/REPOSITORY
+      branch: main
+      deploy_on_push: false
+    source_dir: /
+    environment_slug: node-js
+    # The Node.js buildpack runs the build script in package.json before pruning.
+    run_command: env NODE_ENV=production PORT=8080 node --import tsx server/start.ts
+    http_port: 8080
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb-fixed
+    health_check:
+      http_path: /api/ready
+    envs:
+      - key: SAMMY_BIND_HOST
+        value: 0.0.0.0
+        scope: RUN_TIME
+      - key: SAMMY_DO_INGRESS
+        value: "1"
+        scope: RUN_TIME
+      - key: BETTER_AUTH_URL
+        value: "${APP_URL}"
+        scope: RUN_TIME
+      - key: BETTER_AUTH_SECRET
+        type: SECRET
+        scope: RUN_TIME
+      # Restricted login. Keep the schema owner's URL in the job below.
+      - key: DATABASE_URL
+        type: SECRET
+        scope: RUN_TIME
+      - key: DATABASE_CA
+        type: SECRET
+        scope: RUN_TIME
+      # Optional for account setup. Required for the default paid chat routes.
+      - key: DO_INFERENCE_API_KEY
+        type: SECRET
+        scope: RUN_TIME
+      # Set to "off" only after adding infra/worker.example.yaml.
+      - key: SAMMY_WEB_WORKERS
+        value: "on"
+        scope: RUN_TIME
+jobs:
+  - name: migrate
+    kind: PRE_DEPLOY
+    github:
+      repo: OWNER/REPOSITORY
+      branch: main
+      deploy_on_push: false
+    source_dir: /
+    environment_slug: node-js
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb-fixed
+    run_command: env NODE_ENV=production node --experimental-strip-types scripts/migrate.ts
+    envs:
+      # Schema owner. RUNTIME_DB_ROLE names the restricted login to grant.
+      - key: DATABASE_URL
+        type: SECRET
+        scope: RUN_TIME
+      - key: DATABASE_CA
+        type: SECRET
+        scope: RUN_TIME
+      - key: RUNTIME_DB_ROLE
+        value: sammy_web
+        scope: RUN_TIME
+      # Better Auth plans its schema during migration.
+      - key: BETTER_AUTH_URL
+        value: "${APP_URL}"
+        scope: RUN_TIME
+      - key: BETTER_AUTH_SECRET
+        type: SECRET
+        scope: RUN_TIME

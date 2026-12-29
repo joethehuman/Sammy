@@ -1,0 +1,182 @@
+provider,version,component,component_version,reported_terms
+@img/sharp-libvips-darwin-arm64,1.3.4,aom,3.15.1,BSD 2-Clause + [Alliance for Open Media Patent License 1.0](https://aomedia.org/license/patent-license/)
+@img/sharp-libvips-darwin-arm64,1.3.4,cairo,1.18.6,Mozilla Public License 1.1
+@img/sharp-libvips-darwin-arm64,1.3.4,cgif,0.5.4,MIT License
+@img/sharp-libvips-darwin-arm64,1.3.4,expat,2.8.5,MIT License
+@img/sharp-libvips-darwin-arm64,1.3.4,fontconfig,2.18.3,[fontconfig License](https://gitlab.freedesktop.org/fontconfig/fontconfig/blob/main/COPYING) (BSD-like)
+@img/sharp-libvips-darwin-arm64,1.3.4,freetype,2.14.3,[freetype License](https://git.savannah.gnu.org/cgit/freetype/freetype2.git/tree/docs/FTL.TXT) (BSD-like)
+@img/sharp-libvips-darwin-arm64,1.3.4,fribidi,1.0.17,LGPLv3
+@img/sharp-libvips-darwin-arm64,1.3.4,glib,2.90.0,LGPLv3
+@img/sharp-libvips-darwin-arm64,1.3.4,harfbuzz,14.5.0,MIT License
+@img/sharp-libvips-darwin-arm64,1.3.4,highway,1.4.0,BSD 3-Clause
+@img/sharp-libvips-darwin-arm64,1.3.4,lcms,2.19.1,MIT License
+@img/sharp-libvips-darwin-arm64,1.3.4,libarchive,3.8.9,BSD 2-Clause
+@img/sharp-libvips-darwin-arm64,1.3.4,libexif,0.6.26,LGPLv3
+@img/sharp-libvips-darwin-arm64,1.3.4,libffi,3.8.0,MIT License
+@img/sharp-libvips-darwin-arm64,1.3.4,libheif,1.23.5,LGPLv3
+@img/sharp-libvips-darwin-arm64,1.3.4,libimagequant,2.4.1,[BSD 2-Clause](https://github.com/lovell/libimagequant/blob/main/COPYRIGHT)
+@img/sharp-libvips-darwin-arm64,1.3.4,libnsgif,not listed,MIT License
+@img/sharp-libvips-darwin-arm64,1.3.4,libpng,1.6.58,[libpng License](https://github.com/pnggroup/libpng/blob/master/LICENSE)
+@img/sharp-libvips-darwin-arm64,1.3.4,librsvg,2.63.2,LGPLv3
+@img/sharp-libvips-darwin-arm64,1.3.4,libtiff,4.7.2,[libtiff License](https://gitlab.com/libtiff/libtiff/blob/master/LICENSE.md) (BSD-like)
+@img/sharp-libvips-darwin-arm64,1.3.4,libultrahdr,2.0.2,MIT License
+@img/sharp-libvips-darwin-arm64,1.3.4,libvips,8.18.7,LGPLv3
+@img/sharp-libvips-darwin-arm64,1.3.4,libwebp,1.6.0,New BSD License
+@img/sharp-libvips-darwin-arm64,1.3.4,libxml2,2.15.4,MIT License
+@img/sharp-libvips-darwin-arm64,1.3.4,mozjpeg,0826579,"[zlib License, IJG License, BSD 3-Clause](https://github.com/mozilla/mozjpeg/blob/master/LICENSE.md)"
+@img/sharp-libvips-darwin-arm64,1.3.4,pango,1.58.2,LGPLv3
+@img/sharp-libvips-darwin-arm64,1.3.4,pixman,0.46.4,MIT License
+@img/sharp-libvips-darwin-arm64,1.3.4,proxy-libintl,0.5,LGPLv3
+@img/sharp-libvips-darwin-arm64,1.3.4,zlib-ng,2.3.3,[zlib License](https://github.com/zlib-ng/zlib-ng/blob/develop/LICENSE.md)
+@img/sharp-libvips-linux-arm64,1.3.4,aom,3.15.1,BSD 2-Clause + [Alliance for Open Media Patent License 1.0](https://aomedia.org/license/patent-license/)
+@img/sharp-libvips-linux-arm64,1.3.4,cairo,1.18.6,Mozilla Public License 1.1
+@img/sharp-libvips-linux-arm64,1.3.4,cgif,0.5.4,MIT License
+@img/sharp-libvips-linux-arm64,1.3.4,expat,2.8.5,MIT License
+@img/sharp-libvips-linux-arm64,1.3.4,fontconfig,2.18.3,[fontconfig License](https://gitlab.freedesktop.org/fontconfig/fontconfig/blob/main/COPYING) (BSD-like)
+@img/sharp-libvips-linux-arm64,1.3.4,freetype,2.14.3,[freetype License](https://git.savannah.gnu.org/cgit/freetype/freetype2.git/tree/docs/FTL.TXT) (BSD-like)
+@img/sharp-libvips-linux-arm64,1.3.4,fribidi,1.0.17,LGPLv3
+@img/sharp-libvips-linux-arm64,1.3.4,glib,2.90.0,LGPLv3
+@img/sharp-libvips-linux-arm64,1.3.4,harfbuzz,14.5.0,MIT License
+@img/sharp-libvips-linux-arm64,1.3.4,highway,1.4.0,BSD 3-Clause
+@img/sharp-libvips-linux-arm64,1.3.4,lcms,2.19.1,MIT License
+@img/sharp-libvips-linux-arm64,1.3.4,libarchive,3.8.9,BSD 2-Clause
+@img/sharp-libvips-linux-arm64,1.3.4,libexif,0.6.26,LGPLv3
+@img/sharp-libvips-linux-arm64,1.3.4,libffi,3.8.0,MIT License
+@img/sharp-libvips-linux-arm64,1.3.4,libheif,1.23.5,LGPLv3
+@img/sharp-libvips-linux-arm64,1.3.4,libimagequant,2.4.1,[BSD 2-Clause](https://github.com/lovell/libimagequant/blob/main/COPYRIGHT)
+@img/sharp-libvips-linux-arm64,1.3.4,libnsgif,not listed,MIT License
+@img/sharp-libvips-linux-arm64,1.3.4,libpng,1.6.58,[libpng License](https://github.com/pnggroup/libpng/blob/master/LICENSE)
+@img/sharp-libvips-linux-arm64,1.3.4,librsvg,2.63.2,LGPLv3
+@img/sharp-libvips-linux-arm64,1.3.4,libtiff,4.7.2,[libtiff License](https://gitlab.com/libtiff/libtiff/blob/master/LICENSE.md) (BSD-like)
+@img/sharp-libvips-linux-arm64,1.3.4,libultrahdr,2.0.2,MIT License
+@img/sharp-libvips-linux-arm64,1.3.4,libvips,8.18.7,LGPLv3
+@img/sharp-libvips-linux-arm64,1.3.4,libwebp,1.6.0,New BSD License
+@img/sharp-libvips-linux-arm64,1.3.4,libxml2,2.15.4,MIT License
+@img/sharp-libvips-linux-arm64,1.3.4,mozjpeg,0826579,"[zlib License, IJG License, BSD 3-Clause](https://github.com/mozilla/mozjpeg/blob/master/LICENSE.md)"
+@img/sharp-libvips-linux-arm64,1.3.4,pango,1.58.2,LGPLv3
+@img/sharp-libvips-linux-arm64,1.3.4,pixman,0.46.4,MIT License
+@img/sharp-libvips-linux-arm64,1.3.4,proxy-libintl,0.5,LGPLv3
+@img/sharp-libvips-linux-arm64,1.3.4,zlib-ng,2.3.3,[zlib License](https://github.com/zlib-ng/zlib-ng/blob/develop/LICENSE.md)
+@img/sharp-libvips-linux-x64,1.3.4,aom,3.15.1,BSD 2-Clause + [Alliance for Open Media Patent License 1.0](https://aomedia.org/license/patent-license/)
+@img/sharp-libvips-linux-x64,1.3.4,cairo,1.18.6,Mozilla Public License 1.1
+@img/sharp-libvips-linux-x64,1.3.4,cgif,0.5.4,MIT License
+@img/sharp-libvips-linux-x64,1.3.4,expat,2.8.5,MIT License
+@img/sharp-libvips-linux-x64,1.3.4,fontconfig,2.18.3,[fontconfig License](https://gitlab.freedesktop.org/fontconfig/fontconfig/blob/main/COPYING) (BSD-like)
+@img/sharp-libvips-linux-x64,1.3.4,freetype,2.14.3,[freetype License](https://git.savannah.gnu.org/cgit/freetype/freetype2.git/tree/docs/FTL.TXT) (BSD-like)
+@img/sharp-libvips-linux-x64,1.3.4,fribidi,1.0.17,LGPLv3
+@img/sharp-libvips-linux-x64,1.3.4,glib,2.90.0,LGPLv3
+@img/sharp-libvips-linux-x64,1.3.4,harfbuzz,14.5.0,MIT License
+@img/sharp-libvips-linux-x64,1.3.4,highway,1.4.0,BSD 3-Clause
+@img/sharp-libvips-linux-x64,1.3.4,lcms,2.19.1,MIT License
+@img/sharp-libvips-linux-x64,1.3.4,libarchive,3.8.9,BSD 2-Clause
+@img/sharp-libvips-linux-x64,1.3.4,libexif,0.6.26,LGPLv3
+@img/sharp-libvips-linux-x64,1.3.4,libffi,3.8.0,MIT License
+@img/sharp-libvips-linux-x64,1.3.4,libheif,1.23.5,LGPLv3
+@img/sharp-libvips-linux-x64,1.3.4,libimagequant,2.4.1,[BSD 2-Clause](https://github.com/lovell/libimagequant/blob/main/COPYRIGHT)
+@img/sharp-libvips-linux-x64,1.3.4,libnsgif,not listed,MIT License
+@img/sharp-libvips-linux-x64,1.3.4,libpng,1.6.58,[libpng License](https://github.com/pnggroup/libpng/blob/master/LICENSE)
+@img/sharp-libvips-linux-x64,1.3.4,librsvg,2.63.2,LGPLv3
+@img/sharp-libvips-linux-x64,1.3.4,libtiff,4.7.2,[libtiff License](https://gitlab.com/libtiff/libtiff/blob/master/LICENSE.md) (BSD-like)
+@img/sharp-libvips-linux-x64,1.3.4,libultrahdr,2.0.2,MIT License
+@img/sharp-libvips-linux-x64,1.3.4,libvips,8.18.7,LGPLv3
+@img/sharp-libvips-linux-x64,1.3.4,libwebp,1.6.0,New BSD License
+@img/sharp-libvips-linux-x64,1.3.4,libxml2,2.15.4,MIT License
+@img/sharp-libvips-linux-x64,1.3.4,mozjpeg,0826579,"[zlib License, IJG License, BSD 3-Clause](https://github.com/mozilla/mozjpeg/blob/master/LICENSE.md)"
+@img/sharp-libvips-linux-x64,1.3.4,pango,1.58.2,LGPLv3
+@img/sharp-libvips-linux-x64,1.3.4,pixman,0.46.4,MIT License
+@img/sharp-libvips-linux-x64,1.3.4,proxy-libintl,0.5,LGPLv3
+@img/sharp-libvips-linux-x64,1.3.4,zlib-ng,2.3.3,[zlib License](https://github.com/zlib-ng/zlib-ng/blob/develop/LICENSE.md)
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,aom,3.15.1,BSD 2-Clause + [Alliance for Open Media Patent License 1.0](https://aomedia.org/license/patent-license/)
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,cairo,1.18.6,Mozilla Public License 1.1
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,cgif,0.5.4,MIT License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,expat,2.8.5,MIT License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,fontconfig,2.18.3,[fontconfig License](https://gitlab.freedesktop.org/fontconfig/fontconfig/blob/main/COPYING) (BSD-like)
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,freetype,2.14.3,[freetype License](https://git.savannah.gnu.org/cgit/freetype/freetype2.git/tree/docs/FTL.TXT) (BSD-like)
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,fribidi,1.0.17,LGPLv3
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,glib,2.90.0,LGPLv3
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,harfbuzz,14.5.0,MIT License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,highway,1.4.0,BSD 3-Clause
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,lcms,2.19.1,MIT License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libarchive,3.8.9,BSD 2-Clause
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libexif,0.6.26,LGPLv3
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libffi,3.8.0,MIT License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libheif,1.23.5,LGPLv3
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libimagequant,2.4.1,[BSD 2-Clause](https://github.com/lovell/libimagequant/blob/main/COPYRIGHT)
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libnsgif,not listed,MIT License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libpng,1.6.58,[libpng License](https://github.com/pnggroup/libpng/blob/master/LICENSE)
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,librsvg,2.63.2,LGPLv3
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libtiff,4.7.2,[libtiff License](https://gitlab.com/libtiff/libtiff/blob/master/LICENSE.md) (BSD-like)
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libultrahdr,2.0.2,MIT License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libvips,8.18.7,LGPLv3
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libwebp,1.6.0,New BSD License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,libxml2,2.15.4,MIT License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,mozjpeg,0826579,"[zlib License, IJG License, BSD 3-Clause](https://github.com/mozilla/mozjpeg/blob/master/LICENSE.md)"
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,pango,1.58.2,LGPLv3
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,pixman,0.46.4,MIT License
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,proxy-libintl,0.5,LGPLv3
+@img/sharp-libvips-linuxmusl-arm64,1.3.4,zlib-ng,2.3.3,[zlib License](https://github.com/zlib-ng/zlib-ng/blob/develop/LICENSE.md)
+@img/sharp-libvips-linuxmusl-x64,1.3.4,aom,3.15.1,BSD 2-Clause + [Alliance for Open Media Patent License 1.0](https://aomedia.org/license/patent-license/)
+@img/sharp-libvips-linuxmusl-x64,1.3.4,cairo,1.18.6,Mozilla Public License 1.1
+@img/sharp-libvips-linuxmusl-x64,1.3.4,cgif,0.5.4,MIT License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,expat,2.8.5,MIT License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,fontconfig,2.18.3,[fontconfig License](https://gitlab.freedesktop.org/fontconfig/fontconfig/blob/main/COPYING) (BSD-like)
+@img/sharp-libvips-linuxmusl-x64,1.3.4,freetype,2.14.3,[freetype License](https://git.savannah.gnu.org/cgit/freetype/freetype2.git/tree/docs/FTL.TXT) (BSD-like)
+@img/sharp-libvips-linuxmusl-x64,1.3.4,fribidi,1.0.17,LGPLv3
+@img/sharp-libvips-linuxmusl-x64,1.3.4,glib,2.90.0,LGPLv3
+@img/sharp-libvips-linuxmusl-x64,1.3.4,harfbuzz,14.5.0,MIT License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,highway,1.4.0,BSD 3-Clause
+@img/sharp-libvips-linuxmusl-x64,1.3.4,lcms,2.19.1,MIT License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libarchive,3.8.9,BSD 2-Clause
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libexif,0.6.26,LGPLv3
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libffi,3.8.0,MIT License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libheif,1.23.5,LGPLv3
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libimagequant,2.4.1,[BSD 2-Clause](https://github.com/lovell/libimagequant/blob/main/COPYRIGHT)
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libnsgif,not listed,MIT License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libpng,1.6.58,[libpng License](https://github.com/pnggroup/libpng/blob/master/LICENSE)
+@img/sharp-libvips-linuxmusl-x64,1.3.4,librsvg,2.63.2,LGPLv3
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libtiff,4.7.2,[libtiff License](https://gitlab.com/libtiff/libtiff/blob/master/LICENSE.md) (BSD-like)
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libultrahdr,2.0.2,MIT License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libvips,8.18.7,LGPLv3
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libwebp,1.6.0,New BSD License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,libxml2,2.15.4,MIT License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,mozjpeg,0826579,"[zlib License, IJG License, BSD 3-Clause](https://github.com/mozilla/mozjpeg/blob/master/LICENSE.md)"
+@img/sharp-libvips-linuxmusl-x64,1.3.4,pango,1.58.2,LGPLv3
+@img/sharp-libvips-linuxmusl-x64,1.3.4,pixman,0.46.4,MIT License
+@img/sharp-libvips-linuxmusl-x64,1.3.4,proxy-libintl,0.5,LGPLv3
+@img/sharp-libvips-linuxmusl-x64,1.3.4,zlib-ng,2.3.3,[zlib License](https://github.com/zlib-ng/zlib-ng/blob/develop/LICENSE.md)
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libXau-7926f62a.so.6.0.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libavif-ba04b566.so.16.4.2,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libbrotlicommon-f79e5820.so.1.2.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libbrotlidec-53ab751a.so.1.2.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libfreetype-6d43b1fe.so.6.20.6,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libharfbuzz-38f28207.so.0.61450.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libjpeg-80045241.so.62.4.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,liblcms2-4345ab8b.so.2.0.19,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,liblzma-dcd007de.so.5.8.4,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libopenjp2-4495a901.so.2.5.4,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libpng16-76a95936.so.16.58.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libsharpyuv-5dac68d0.so.0.1.2,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libtiff-0c352bdc.so.6.3.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libwebp-bac0fc6b.so.7.2.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libwebpdemux-b0a60f8c.so.2.0.17,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libwebpmux-fec2c160.so.3.1.2,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libxcb-cbbede0a.so.1.1.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl,13.0.0,libzstd-79fd2b21.so.1.5.7,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libXau-154567c4.so.6.0.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libavif-c6062d5f.so.16.4.2,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libbrotlicommon-53534446.so.1.2.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libbrotlidec-7e5462ba.so.1.2.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libfreetype-57f805ba.so.6.20.6,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libharfbuzz-fb49c9fc.so.0.61450.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libjpeg-6dc8d115.so.62.4.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,liblcms2-88eaba2f.so.2.0.19,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,liblzma-de26b416.so.5.8.4,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libopenjp2-e530e1bf.so.2.5.4,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libpng16-1d1ba958.so.16.58.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libsharpyuv-0066295b.so.0.1.2,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libtiff-20b7e810.so.6.3.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libwebp-51b0b3f7.so.7.2.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libwebpdemux-9fe2abcc.so.2.0.17,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libwebpmux-8fb1c9f6.so.3.1.2,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libxcb-9065bb12.so.1.1.0,see filename,Pillow wheel LICENSE
+pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl,13.0.0,libzstd-40ad5e7e.so.1.5.7,see filename,Pillow wheel LICENSE

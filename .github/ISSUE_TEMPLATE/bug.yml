@@ -1,0 +1,43 @@
+name: Report a bug
+description: Describe unexpected behavior with a fictional household.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security or privacy concern?** Stop here. Follow SECURITY.md in the repository.
+        For other bugs, use only fictional details. Leave out screenshots, recordings,
+        credentials, real people, message text, device IDs, URLs, logs and database exports.
+  - type: input
+    id: revision
+    attributes:
+      label: Which version or commit did you try?
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: How did you run it?
+      description: Include relevant OS, processor, tool versions, browser, install type or board model.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it with fictional data?
+      description: Start at a guide section or screen. Describe any optional feature needed.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect and what happened instead?
+      description: Describe the effect and frequency. Paraphrase any error without identifying details.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed private details and this is safe to share publicly.
+          required: true

@@ -1,0 +1,32 @@
+# Optional top-level block to merge into a private copy of app.example.yaml.
+# Use the same source and restricted runtime settings. Set SAMMY_WEB_WORKERS
+# to "off" on web in the same release. See docs/start/digitalocean.md.
+workers:
+  - name: worker
+    github:
+      repo: OWNER/REPOSITORY
+      branch: main
+      deploy_on_push: false
+    source_dir: /
+    environment_slug: node-js
+    # For Projects only, follow docs/operations/projects.md and enable:
+    # build_command: node scripts/build-computer-bundles.mjs
+    run_command: env NODE_ENV=production node --import tsx server/worker.ts
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-2gb
+    envs:
+      - key: BETTER_AUTH_URL
+        value: "${APP_URL}"
+        scope: RUN_TIME
+      - key: BETTER_AUTH_SECRET
+        type: SECRET
+        scope: RUN_TIME
+      - key: DATABASE_URL
+        type: SECRET
+        scope: RUN_TIME
+      - key: DATABASE_CA
+        type: SECRET
+        scope: RUN_TIME
+      - key: DO_INFERENCE_API_KEY
+        type: SECRET
+        scope: RUN_TIME

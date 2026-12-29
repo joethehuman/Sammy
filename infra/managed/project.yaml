@@ -1,0 +1,28 @@
+# Optional Projects only. See docs/operations/projects.md.
+# In a private copy, replace sammy.example in all three places. Use a scoped
+# helper inference key via doctl --secret OPENAI_API_KEY=- at creation time.
+name: sammy-project
+harness: opencode
+size: mars-2vcpu-4gb
+idle_timeout: 5m
+env:
+  OPENAI_BASE_URL: https://inference.do-ai.run/v1
+  MODEL: deepseek-v4-pro-0813
+secrets:
+  OPENAI_API_KEY:
+    value: provide-via-secret-flag
+    url: https://inference.do-ai.run/v1
+  # Leave this unusable. The app binds a fresh tool credential per project.
+  FAMILY_MCP_TOKEN:
+    value: unbound-project
+    url: https://sammy.example/api/project-tools/mcp
+tools:
+  - name: family
+    url: https://sammy.example/api/project-tools/mcp
+    auth:
+      header: Authorization
+      secret: FAMILY_MCP_TOKEN
+permissions:
+  default: allow
+egress:
+  allow_hosts: [inference.do-ai.run, sammy.example]

@@ -1,0 +1,91 @@
+.card {
+  container: call-card / inline-size;
+}
+
+/* Only tighten the gap between consecutive calls. Keep chat spacing around
+   member messages, voice notes and deliveries. */
+:global(.transcript) > li:has(> .card) + li:has(> .card) {
+  margin-block-start: -14px;
+}
+
+.card .trigger {
+  display: grid;
+  grid-template-areas: "icon subject action" "icon details action";
+  grid-template-columns: auto minmax(0, 1fr) max-content;
+  gap: 2px 12px;
+  padding: 8px 12px;
+  min-height: 50px;
+  transition-property: color, background-color, box-shadow;
+}
+.icon {
+  grid-area: icon;
+}
+.subject {
+  grid-area: subject;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.details {
+  grid-area: details;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--quiet);
+}
+.details time {
+  white-space: nowrap;
+}
+.details .notice,
+.written {
+  color: var(--sea);
+  font-weight: 650;
+}
+.action {
+  grid-area: action;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sea);
+}
+.answer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.answer :global(.reply-prose) {
+  font-size: 0.875rem;
+}
+
+@container call-card (max-width: 440px) {
+  .card .trigger {
+    grid-template-areas: "icon subject subject" "icon details action";
+    gap: 3px 8px;
+    padding-inline: 7px;
+  }
+  .card .icon {
+    width: 30px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .card :global(.call-transcript-line) {
+    padding-block: 5px;
+  }
+  .details {
+    column-gap: 0.35rem;
+  }
+  .action {
+    gap: 2px;
+  }
+}
+@container call-card (max-width: 325px) {
+  .card .trigger {
+    grid-template-areas: "icon subject subject" "details details action";
+  }
+}

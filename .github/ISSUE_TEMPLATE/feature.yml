@@ -1,0 +1,27 @@
+name: Suggest an improvement
+description: Explain an idea for families, operators or contributors.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use fictional examples only. Keep all screenshots, private details, logs, credentials
+        and reports of security or privacy issues out of this form. See SECURITY.md for private reports.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Who needs this and what are they trying to do?
+      description: Describe what happens today and one example of the experience you want.
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: What should remain under the person's control?
+      description: Consider permissions, timing, consent, data sent, costs and how to undo a change.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed private details and this is safe to share publicly.
+          required: true

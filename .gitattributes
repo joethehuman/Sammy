@@ -1,0 +1,9 @@
+db/*.sql text eol=lf
+infra/*.sql text eol=lf
+firmware/main/*.atlas binary
+firmware/main/*.ima binary
+
+# Preserve the upstream license and generated font sources byte for byte.
+firmware/art/fonts/Silkscreen-OFL.txt whitespace=-blank-at-eol
+firmware/audio/FLITE-COPYING.txt whitespace=-blank-at-eol,-blank-at-eof
+firmware/art/fonts/*.c whitespace=-blank-at-eof

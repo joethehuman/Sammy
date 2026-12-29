@@ -1,0 +1,15 @@
+#ifndef WAVESHARE_TURN_H
+#define WAVESHARE_TURN_H
+
+#include <stdint.h>
+
+typedef enum {
+    TURN_READY, TURN_LISTENING, TURN_WAKING, TURN_THINKING,
+    TURN_SPEAKING, TURN_OFFLINE, TURN_ERROR, TURN_RECONNECTING, TURN_AWAKE
+} turn_state_t;
+
+typedef enum {
+    WAKE_NONE, WAKE_REQUESTED, WAKE_DIALING, WAKE_WAITING_FOR_READY
+} wake_stage_t;
+
+#endif

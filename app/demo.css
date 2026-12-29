@@ -1,0 +1,31 @@
+body[data-demo] {
+  --demo-height: 2rem;
+  padding-top: var(--demo-height);
+}
+.demo-banner {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  color: #fff;
+  background: #734100;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: var(--demo-height);
+}
+body[data-demo] .profile-workspace[data-chat="true"] {
+  height: calc(var(--chat-viewport-height, 100dvh) - var(--demo-height));
+}
+body[data-demo] .profile-workspace[data-view="saved"] {
+  height: calc(100dvh - var(--demo-height));
+  min-height: 0;
+}
+@media (max-width: 800px), (pointer: coarse) {
+  body[data-demo] .profile-workspace[data-chat="true"] {
+    top: calc(var(--chat-viewport-top, 0px) + var(--demo-height));
+  }
+}
+@media (max-width: 480px) {
+  .demo-banner span {
+    display: none;
+  }
+}

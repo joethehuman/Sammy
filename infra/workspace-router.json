@@ -1,0 +1,17 @@
+{
+  "name": "sammy-files-open-v1",
+  "description": "Sammy family file tasks using DigitalOcean serverless open models",
+  "policies": [
+    {
+      "task_slug": "code-generation",
+      "models": ["kimi-k3.1-pro", "glm-5.3"],
+      "selection_policy": { "prefer": "fastest" }
+    },
+    {
+      "custom_task": { "name": "file-analysis", "description": "Analyze files, interpret measurements and plan calculations" },
+      "models": ["deepseek-v4-pro-0813", "kimi-k3.1-pro"],
+      "selection_policy": { "prefer": "fastest" }
+    }
+  ],
+  "fallback_models": ["deepseek-v4-pro-0813"]
+}

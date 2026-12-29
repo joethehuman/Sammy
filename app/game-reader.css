@@ -1,0 +1,323 @@
+.game-reader {
+  container: game-reader / inline-size;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 40%, #f6f5f1, #e6e5e1);
+  overscroll-behavior: contain;
+}
+.game-view {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: center;
+  min-height: 100%;
+  padding: 16px max(8px, env(safe-area-inset-right)) 18px max(8px, env(safe-area-inset-left));
+  outline-offset: -3px;
+}
+.game-handheld {
+  /* The plugin frames a 340 × 576 portrait from this square artwork. */
+  --unit: calc(100cqw / 340);
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 390px, max(245px, calc((100dvh - 150px) * 0.59)));
+  aspect-ratio: 340 / 576;
+  flex: none;
+  isolation: isolate;
+  filter: drop-shadow(0 3px 2px #10121a35) drop-shadow(0 12px 14px #14162038);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.game-housing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("/game-boy/chromatic-codex.webp") no-repeat;
+  background-size: 188.2353% 111.1111%;
+  background-position: 50.6667% 46.875%;
+}
+.game-display {
+  position: absolute;
+  top: 11.5278%;
+  left: 18.3529%;
+  width: 62.1177%;
+}
+.game-glass {
+  position: relative;
+  aspect-ratio: 160 / 144;
+  overflow: hidden;
+  background: #101315;
+}
+.game-display canvas,
+.game-display img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+.game-display img,
+.game-overlay {
+  position: absolute;
+  inset: 0;
+}
+.game-display img[hidden],
+.game-thumbnail img[hidden] {
+  display: none;
+}
+.game-overlay {
+  display: grid;
+  place-items: center;
+  background: #0a171a75;
+  color: white;
+}
+.game-overlay button,
+.game-overlay span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 24px;
+  padding: 10px 18px;
+  background: #f4fbf6;
+  color: #183a34;
+  font-weight: 700;
+}
+.game-overlay svg {
+  width: 16px;
+  height: 16px;
+}
+.game-handheld :is(button, .game-dpad) {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-handheld button:not(:disabled) {
+  cursor: pointer;
+}
+.game-dpad,
+.game-key {
+  position: absolute;
+  left: calc(var(--x) * var(--unit));
+  top: calc(var(--y) * var(--unit));
+  transform: translate(-50%, -50%);
+}
+.game-dpad {
+  --x: 80;
+  --y: 391;
+  width: calc(106 * var(--unit));
+  aspect-ratio: 1;
+}
+.game-handheld :is(.game-key, .game-dpad button) {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.game-dpad button {
+  position: absolute;
+  width: 36%;
+  height: 36%;
+  border-radius: 18%;
+}
+.game-dpad [data-direction="up"] {
+  left: 32%;
+  top: 0;
+}
+.game-dpad [data-direction="down"] {
+  left: 32%;
+  bottom: 0;
+}
+.game-dpad [data-direction="right"] {
+  right: 0;
+  top: 32%;
+}
+.game-dpad [data-direction="left"] {
+  left: 0;
+  top: 32%;
+}
+.game-actions .game-key {
+  width: max(42px, calc(49 * var(--unit)));
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.game-system .game-key {
+  width: max(40px, calc(51 * var(--unit)));
+  height: max(36px, calc(38 * var(--unit)));
+  border-radius: 50%;
+}
+.game-key.key-A {
+  --x: 282;
+  --y: 376;
+}
+.game-key.key-B {
+  --x: 224;
+  --y: 403;
+}
+.game-key.key-select {
+  --x: 135;
+  --y: 479;
+}
+.game-key.key-start {
+  --x: 197;
+  --y: 479;
+}
+.game-key::after,
+.game-dpad button::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: #13141835;
+  box-shadow:
+    inset 0 2px 5px #0008,
+    0 1px 1px #fff7;
+}
+.game-system .game-key::after {
+  inset: 22% 4%;
+  transform: rotate(-24deg);
+}
+.game-dpad button::after {
+  background: #ffffff24;
+}
+.game-key[data-down="true"]::after,
+.game-dpad button[data-down="true"]::after {
+  opacity: 1;
+}
+.game-handheld button:focus-visible {
+  outline: 3px solid #6bdeff;
+  outline-offset: 1px;
+}
+.game-toolbar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.game-toolbar details {
+  position: relative;
+  font-size: 0.83rem;
+  color: var(--quiet);
+}
+.game-toolbar summary {
+  padding: 8px 6px;
+  cursor: pointer;
+}
+.game-toolbar details p {
+  position: absolute;
+  width: 210px;
+  right: 0;
+  bottom: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+}
+.game-status {
+  max-width: 28rem;
+  margin: 12px auto;
+  text-align: center;
+  font-size: 0.86rem;
+}
+.game-status button {
+  padding: 4px;
+  text-decoration: underline;
+  color: var(--sea);
+}
+.game-thumbnail {
+  display: grid;
+  position: relative;
+  place-items: center;
+  overflow: hidden;
+  background: #193331;
+}
+.game-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.game-thumbnail .game-play-mark {
+  position: absolute;
+  inset: auto 8px 8px auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: white;
+  background: #153533db;
+}
+.game-play-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.chat-file-trigger .game-thumbnail {
+  grid-column: 1/-1;
+  width: 100%;
+  aspect-ratio: 160/100;
+  border-radius: 9px 9px 0 0;
+}
+.chat-file-preview:has(.game-thumbnail) {
+  width: min(16rem, 75vw);
+}
+
+/* The wide shell and its touch targets share a 740 × 380 coordinate system. */
+@media (any-pointer: coarse) {
+  @container game-reader (min-width: 640px) {
+    .game-handheld {
+      --unit: calc(100cqw / 740);
+      width: min(100%, 1280px, calc((100dvh - 115px) * 1.9474));
+      aspect-ratio: 740 / 380;
+    }
+    .game-housing {
+      background: url("/game-boy/chromatic-wide.webp") center / contain no-repeat;
+    }
+    .game-display {
+      left: calc(241.04 * var(--unit));
+      top: calc(59.18 * var(--unit));
+      width: calc(259 * var(--unit));
+    }
+    .game-dpad {
+      --x: 89.75;
+      --y: 155.1;
+      width: calc(122 * var(--unit));
+    }
+    .game-actions .game-key {
+      width: max(42px, calc(56 * var(--unit)));
+    }
+    .game-key.key-A {
+      --x: 681.1;
+      --y: 137.85;
+    }
+    .game-key.key-B {
+      --x: 614.4;
+      --y: 168.9;
+    }
+    .game-key.key-select {
+      --x: 153;
+      --y: 256.3;
+    }
+    .game-key.key-start {
+      --x: 583.35;
+      --y: 256.3;
+    }
+  }
+}
+@media (any-pointer: coarse) and (max-width: 1440px) {
+  [data-slot="dialog-content"].artifact-dialog[data-kind="game"] {
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    translate: none;
+    border: 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .artifact-dialog[data-kind="game"] .artifact-header {
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+}

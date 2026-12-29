@@ -1,0 +1,33 @@
+# Only for a disposable local demo. The image build downloads packages.
+name: sammy-local-demo
+
+x-demo: &demo
+  build:
+    context: .
+    dockerfile: Dockerfile.demo
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: none
+  stop_grace_period: 25s
+
+services:
+  demo:
+    <<: *demo
+    network_mode: none
+
+  # An explicit "run --service-ports interactive" enables browser access.
+  # Let Compose detect a terminal. Forcing a TTY could expose passwords in logs.
+  interactive:
+    <<: *demo
+    profiles: [interactive]
+    command: ["node", "scripts/demo/index.mjs", "--docker"]
+    ports: ["127.0.0.1:3843:3844"]
+    networks: [interactive]
+
+networks:
+  interactive:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"

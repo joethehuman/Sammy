@@ -1,0 +1,9 @@
+.section __TEXT,__const
+.p2align 2
+.globl _binary_hoops_atlas_start
+_binary_hoops_atlas_start:
+.incbin "@device@/hoops.atlas"
+.p2align 2
+.globl _binary_swims_atlas_start
+_binary_swims_atlas_start:
+.incbin "@device@/swims.atlas"

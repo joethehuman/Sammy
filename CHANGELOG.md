@@ -1,0 +1,25 @@
+# Changes
+
+## Unreleased
+
+Sammy supports one household per installation. These changes require a new database or an existing installation with the same [migration history](docs/development/database.md).
+
+### Household
+
+- Add a first-run checklist, owner-only setup, help contact and household time zone. Membership uses separate sign-ins. Profiles can have an optional age band or birthday.
+- Let owners preview instructions for five surfaces, add household and personal preferences, compare revisions and restore an earlier version.
+- Give each profile independent restrictions within eight household permissions. Preserve restrictions across permission changes and handle overnight and daylight-saving boundaries.
+- Offer Off, On request and Automatic memory. Pause older or edited facts for review after a profile change. Separate memory from conversation history.
+- Make review retention configurable. Handheld notes wait for release before sending audio to transcription unless both operator and owner enable streaming. Explain what can be shown before a review ends.
+
+### Installation and maintenance
+
+- Add native and Docker demos with temporary synthetic profiles and scripted responses. Keep regular sign-up closed. Restore owner access from a private terminal.
+- Make ordinary web setup independent of project tool downloads. Add a settings catalog, restricted-role checks, diagnosis by model and provider, usage estimates and optional worker configuration.
+- Use the 001 baseline and ordered follow-up migrations with digest checks. Rehearse a populated upgrade and matched restore with private files and game progress. Omit temporary review text from the paired backup.
+- Check permissions during media edits, project handoff, Google access, recalled context and final delivery. Keep current versions, sources and receipts available for recovery.
+- Require an explicit server origin for the optional handheld. Include host checks and a firmware verifier. Pairing and playback require compatible hardware.
+
+### Before using real data
+
+Review [privacy and provider responsibilities](docs/household/privacy.md), [configuration](docs/operations/configuration.md), [upgrade and rollback](docs/operations/upgrade.md) and [compatibility](docs/operations/compatibility.md).

@@ -1,0 +1,28 @@
+{
+  "studio": {
+    "repository": "chrismaltby/gb-studio",
+    "commit": "ccb891b2670134ba8237416772eea4ed09d34e1e",
+    "sha256": "d04fdddaebfeb8d84e298d7aed6b7317fc0723b68a5f045162ede0ff8b2bd8d1"
+  },
+  "engine": {
+    "repository": "chrismaltby/gbvm",
+    "commit": "bd6f41cc5e05cbe6601dcc7f8e2db89bed527fe3",
+    "sha256": "85b3c7de6f401150ab4c19f80afebc8d9c78d45cdce774f024298494d4e50e6b"
+  },
+  "gbdk-x86_64": {
+    "url": "https://github.com/gbdk-2020/gbdk-2020/releases/download/4.5.0/gbdk-linux64.tar.gz",
+    "sha256": "d7857a5f6d135ee4c249043ca26aad9f2ec8ab5d4106d97720d404114f42605c"
+  },
+  "gbdk-aarch64": {
+    "url": "https://github.com/gbdk-2020/gbdk-2020/releases/download/4.5.0/gbdk-linux-arm64.tar.gz",
+    "sha256": "31eb2235f0fdb60163d0b1e9574a022098d6069cd56606a1daca4478a46e0439"
+  },
+  "node-x86_64": {
+    "url": "https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz",
+    "sha256": "cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8"
+  },
+  "node-aarch64": {
+    "url": "https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-arm64.tar.xz",
+    "sha256": "2babb9eb5264860d540849f4b064a6fbdebcdc323657d9d382ce23d313fd5e09"
+  }
+}

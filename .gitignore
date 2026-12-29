@@ -1,0 +1,45 @@
+# Node and Next.js
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+.pnpm-store/
+
+# Operator configuration, credentials and local records
+.env
+.env.*
+!/.env.example
+*.env
+*.local.yaml
+*.local.yml
+*.local.json
+*.pem
+*.p12
+*.key
+.pgpass
+*.log
+*.jsonl
+*.dump
+*.sql.gz
+*.backup
+/backups/
+/records/
+/captures/
+*.pcap*
+*.har
+*.wav
+*.pcm
+*.webm
+*.m4a
+.DS_Store
+
+# Generated environments, helper bundles and firmware builds
+__pycache__/
+.venv/
+/workspace/bundles/
+/firmware/build/
+/firmware/managed_components/
+/firmware/sdkconfig
+/firmware/sdkconfig.old
+*.bin

@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2227">
+<title>Sammy Hoops · Sammy Arcade</title>
+<style>
+* { box-sizing: border-box }
+:root { color-scheme:dark; font-family:"Avenir Next",Avenir,"Helvetica Neue",sans-serif; color:#ffefd5; background:#0b2227 }
+body { margin:0; min-height:100svh; background:radial-gradient(ellipse at 26% 48%,#173c42,transparent 62%),#0b2227 }
+main { width:min(100% - 64px,1050px); margin:auto; padding:32px 0 }
+header,footer { display:flex; align-items:center; justify-content:space-between; gap:16px; border-color:#45605e }
+header { padding-bottom:18px; border-bottom:1px solid #496463 }
+.brand { display:flex; align-items:center; gap:12px; font-size:17px; font-weight:750; letter-spacing:-.6px }
+.badge { width:33px; height:33px; display:grid; place-items:center; border-radius:8px; border:1px solid #517c76; background:#183c40 }
+.mono, footer, .state { font:600 11px/1.45 "SFMono-Regular",Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:#a4c2b5 }
+.stage { display:grid; grid-template-columns:minmax(0,1.32fr) minmax(240px,.78fr); gap:clamp(32px,6vw,90px); align-items:center; padding:clamp(28px,6vh,65px) 0 }
+.instrument { position:relative; padding:16px; width:min(100%,498px); justify-self:center; border-radius:50%; background:linear-gradient(135deg,#7e9b94,#2f4d50 19%,#112c33 51%,#2f4d50 82%,#637b78); box-shadow:inset 0 0 0 1px #879a87,0 14px 28px #04141b75 }
+.instrument:before { content:""; position:absolute; inset:7px; border:1px solid #0a242a; border-radius:50%; box-shadow:0 0 0 1px #81978950; pointer-events:none }
+#court { display:block; width:100%; aspect-ratio:1; border-radius:50%; background:#0c3748; touch-action:none; user-select:none; image-rendering:pixelated; box-shadow:0 0 0 3px #061c26 }
+h1 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(62px,6.7vw,98px); letter-spacing:-.075em; line-height:.91; font-weight:normal; margin:0 0 24px }
+h1 i { color:#ffb99e; font-weight:normal; display:block }
+p { color:#c1d0c8; font-size:16px; line-height:1.52; max-width:33ch; margin:0 }
+.keyboard { max-width:none; font-size:12px; color:#a2bdb1; margin-top:9px }
+button { cursor:pointer; border:none; font-family:inherit; font-size:16px; font-weight:700; padding:14px 22px; color:#133634; background:#b9e2c6; border-radius:5px; margin-top:24px; min-width:164px; text-align:left }
+button span { float:right; margin-left:32px }
+button:focus-visible,#court:focus-visible { outline:3px solid #ffc496; outline-offset:4px }
+button:enabled:hover { background:#d0f2da } button:disabled { background:#234545; color:#b8d4c6; cursor:default }
+.state { margin-top:17px; color:#e4cda9; letter-spacing:.05em; min-height:1.5em }
+footer { border-top:1px solid #496463; padding-top:16px; font-size:10px }
+@media (max-width:690px) { main{width:min(100% - 30px,500px);padding:16px 0} .stage{display:flex;flex-direction:column;gap:18px;padding:20px 0} .instrument{padding:10px;width:min(100%,420px)} .instrument:before{inset:4px} article{width:100%} h1{font-size:48px;margin:0 0 10px} h1 i{display:inline} p{max-width:none;font-size:15px} button{margin-top:12px} .state{margin-top:9px} footer{font-size:9px} }
+</style>
+</head>
+<body><main>
+<header><div class="brand"><span class="badge"><canvas id="mark" width="24" height="24" aria-hidden="true"></canvas></span>Sammy Arcade</div><span class="mono">Sammy / Games</span></header>
+<section class="stage" aria-label="Sammy Hoops">
+<div class="instrument"><canvas id="court" width="466" height="466" tabindex="0" aria-label="Underwater court seen from above Sammy, centered at the bottom with both eyes and his dorsal fin visible, a striped ball just ahead of his snout, and a shell basket straight ahead. Swipe up on the court to shoot." aria-describedby="help"></canvas></div>
+<article><h1>Sammy <i>Hoops</i></h1><p id="help">Swipe up to shoot. A longer, quicker flick sends the ball farther. Angle your swipe to aim left or right.</p>
+<p class="keyboard">Keyboard · Hold Space briefly and release.</p>
+<button id="start" type="button">Start round <span aria-hidden="true">↗</span></button>
+<div class="state" role="status" aria-live="polite">30 seconds · 1 point per basket</div></article></section>
+<footer><span>Waveshare · Round AMOLED</span><span>466 × 466 px</span></footer>
+</main><script>
+'use strict';
+const court = document.querySelector('#court');
+const screen = court.getContext('2d');
+const stage = document.createElement('canvas');
+stage.width = stage.height = 233;
+const g = stage.getContext('2d');
+const background = stage.cloneNode();
+const startButton = document.querySelector('#start');
+const message = document.querySelector('.state');
+const W = 233, CX = 116, RIM = 88;
+const HOOP={outer:16,inner:14,foot:8,net:14};
+const BOARD={depth:1.10,scale:.78,y:RIM-2};
+const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+const mix = (a,b,t) => a+(b-a)*t;
+function box(x,y,w,h,c) { g.fillStyle=c; g.fillRect(Math.round(x),Math.round(y),w,h) }
+// Scan converted shapes keep every edge on the same pixel grid as the avatar.
+function poly(points,c) {
+  const ys=points.map(p=>p[1]);
+  for(let y=Math.ceil(Math.min(...ys));y<Math.max(...ys);y++){
+    const xs=[];
+    for(let i=0;i<points.length;i++){
+      const [x1,y1]=points[i], [x2,y2]=points[(i+1)%points.length];
+      if((y1<=y+.5 && y+.5<y2)||(y2<=y+.5 && y+.5<y1)) xs.push(x1+(y+.5-y1)*(x2-x1)/(y2-y1));
+    }
+    xs.sort((a,b)=>a-b);
+    for(let i=1;i<xs.length;i+=2){const x=Math.ceil(xs[i-1]-.5);box(x,y,Math.ceil(xs[i]-.5)-x,1,c)}
+  }
+}
+function line(x,y,u,v,c,size=1) {
+  const n=Math.max(1,Math.ceil(Math.max(Math.abs(u-x),Math.abs(v-y))));
+  for(let i=0;i<=n;i++) box(mix(x,u,i/n),mix(y,v,i/n),size,size,c);
+}
+function path(points,c,size=1){for(let i=1;i<points.length;i++) line(...points[i-1],...points[i],c,size)}
+function oval(x,y,rx,ry,c){
+  for(let j=-Math.floor(ry);j<=ry;j++){
+    const w=Math.floor(rx*Math.sqrt(Math.max(0,1-j*j/(ry*ry))));
+    box(x-w,y+j,2*w+1,1,c);
+  }
+}
+let seed=591;
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function reefRocks(x,y,s){
+  const p=(pts,c)=>poly(pts.map(([a,b])=>[x+a*s,y+b*s]),c);
+  p([[-28,2],[-24,-9],[-18,-10],[-15,-18],[-6,-21],[-1,-28],[8,-29],[12,-19],[21,-16],[24,-7],[31,0],[32,6]],'#163d50');
+  p([[-24,-7],[-17,-8],[-13,-16],[-6,-18],[1,-26],[8,-27],[4,-17],[-3,-11],[-7,-3],[-21,0]],'#386b75');
+  p([[-15,-12],[-12,-17],[-5,-19],[1,-25],[6,-25],[0,-17],[-8,-14]],'#65958d');
+  p([[6,-15],[11,-19],[18,-15],[19,-11],[11,-9],[6,-5],[0,-4]],'#2f5968');
+  for(let i=0;i<16;i++){const xx=x+(rand()*33-17)*s, yy=y-rand()*8*s;box(xx,yy,2,1,'#407577')}
+}
+function fan(x,y,s,mirror=1){
+  function branch(a,b,angle,length,level){
+    const u=a+Math.cos(angle)*length, v=b+Math.sin(angle)*length;
+    const thick=level>2?3:level>0?2:1;
+    const seg=(color,offset,w)=>line(x+a*s*mirror+offset,y+b*s,x+u*s*mirror+offset,y+v*s,color,w);
+    seg('#794763',1,thick);seg(level<2?'#ffae8f':'#dd777c',0,thick);
+    if(level===0){box(x+u*s*mirror,y+v*s,1,1,'#ffd6aa');return}
+    branch(u,v,angle-.31-rand()*.28,length*(.57+rand()*.17),level-1);
+    branch(u,v,angle+.32+rand()*.31,length*(.60+rand()*.16),level-1);
+  }
+  for(const [angle,l] of [[-2.3,11],[-1.6,14],[-1,12]])branch(0,0,angle,l,3);
+}
+function kelp(x,y,h,c,glint){
+  for(let i=0;i<5;i++){
+    let xx=x+(i-2)*2, yy=y;
+    const H=h*(.55+rand()*.45), bend=(i-2)*1.9;
+    for(let j=1;j<=6;j++){
+      const t=j/6, u=x+(i-2)*2+t*bend+2*Math.sin(t*6+i), v=y-H*t;
+      line(xx,yy,u,v,c,2); if(j%2)line(u,v,u+(i%2?3:-3),v-3,glint,1);
+      xx=u;yy=v;
+    }
+  }
+}
+function star(x,y,s){
+  const pts=Array.from({length:10},(_,i)=>{const a=-1.4+i*Math.PI/5,r=(i%2?2.7:6)*s;return [x+Math.cos(a)*r,y+Math.sin(a)*r*.61]});
+  poly(pts,'#c77168');path(pts.slice(0,3),'#ffc497');box(x,y,2,1,'#ffe1a5');
+}
+function drawBackground(){
+  const water=['#69d4c5','#5ecdc3','#54c2bd','#47b5b3','#3ba4a9','#309399','#28868f','#247986','#226e7e','#216575','#1e5a6c','#1c5265'];
+  // Large patches of water tone overlap at different depths under the reef.
+  const waterLight=g.createLinearGradient(0,0,0,139);
+  water.forEach((c,i)=>waterLight.addColorStop(i/(water.length-1),c));
+  g.fillStyle=waterLight;g.fillRect(0,0,W,140);
+  // Broad shafts of shallow water light and broken surface ripples.
+  for(const [x,w,lean] of [[5,14,-47],[40,21,-55],[82,8,-54],[111,27,-66],[155,11,-62],[185,23,-70],[219,10,-64],[246,15,-68]]){
+    poly([[x,0],[x+w,0],[x+lean+w*.55,121],[x+lean,121]],'#d9ffd413');
+    poly([[x+2,0],[x+6,0],[x+lean+2,121],[x+lean,121]],'#e8ffcd10');
+  }
+  for(let i=0;i<155;i++){
+    const x=rand()*W,y=rand()**1.6*122;
+    box(x,y,y<20?3+Math.floor(rand()*13):1,1,y<20?'#b7f1d755':'#bcebd341');
+  }
+  for(let i=0;i<40;i++){
+    const x=rand()*244-10,y=rand()*28,w=4+rand()*10;
+    path([[x,y],[x+w*.4,y],[x+w*.63,y+2],[x+w,y+2]],'#c8efcf55');
+  }
+  // Schools recede into the water behind the two banks.
+  for(const [cx,cy,dir] of [[49,58,1],[185,75,-1],[29,88,1]]){
+    for(let i=0;i<7;i++){const x=cx+(rand()-.5)*27,y=cy+(rand()-.5)*13;oval(x,y,2,1,'#256f80');line(x-2*dir,y,x-4*dir,y-1,'#256f80');box(x+dir,y-1,1,1,'#98d1ba')}
+  }
+  for(let i=-2;i<26;i++){
+    const x=i*10, y=122+Math.sin(i*1.3)*5;
+    const h=9+rand()*16;
+    poly([[x-6,134],[x-6,y],[x-2,y-1],[x-2,y-h],[x+3,y-h-2],[x+6,y-h],[x+6,y-3],[x+10,y],[x+12,135]],'#246775');
+    line(x-1,y-h,x+3,y-h-1,'#54938d');
+  }
+  for(const [x,h] of [[5,35],[19,22],[32,31],[48,18],[61,12],[171,18],[186,21],[211,34],[224,28]]) kelp(x,128,h,'#246b70','#367f7b');
+  poly([[0,126],[35,121],[73,125],[101,122],[139,122],[159,124],[200,121],[233,125],[233,233],[0,233]],'#8eab94');
+  const sand=['#92ad94','#a2b699','#b1bf9a','#bdc69c','#c7cd9f','#d4d3a4'];
+  sand.forEach((c,i)=>box(0,129+i*18,W,18,c));
+  for(let i=0;i<540;i++){
+    const y=125+rand()*109,x=rand()*W;
+    box(x,y,1+Math.floor(rand()*(y-105)/23),1,rand()<.4?'#e6dbac':'#659b9160');
+  }
+  poly([[98,127],[134,127],[202,233],[31,233]],'#72a99b');
+  poly([[101,128],[131,128],[189,233],[45,233]],'#80b3a2');
+  for(let i=0;i<145;i++){
+    const y=129+rand()*104,r=18+(y-128)*.58;
+    box(CX+(rand()*2-1)*r,y,1+Math.floor(rand()*3),1,'#a9c9a751');
+  }
+  for(const [top,bottom] of [[99,32],[133,200]])line(top,128,bottom,232,'#e2dfaf',2);
+  path([[72,170],[80,174],[96,177],[116,178],[136,177],[152,174],[160,170]],'#e3dfad',2);
+  path([[99,135],[107,137],[124,137],[133,135]],'#d7d6aa');
+  for(const [x,y,s] of [[14,130,.73],[40,129,.56],[202,130,.71],[223,128,.86],[17,158,1.02],[217,158,1.03]]){
+    reefRocks(x,y,s);
+  }
+  fan(27,149,.83);fan(196,146,.83,-1);
+  for(const [x,y,h] of [[7,155,25],[40,145,12],[181,145,15],[218,155,31]])kelp(x,y,h,'#277773','#62a389');
+  for(const [x,y,s] of [[12,167,.77],[25,165,.72],[209,171,1],[220,166,.9]]){
+    reefRocks(x,y,s);
+    for(let i=0;i<3;i++){
+      const a=x+i*4-4,b=y-2-(i%2)*3;
+      poly([[a-2,b],[a-3,b-7],[a+2,b-9],[a+2,b-1]],'#9f6a84');
+      oval(a,b-8,3,1,'#f1af98');box(a-1,b-8,2,1,'#805c79');
+    }
+  }
+  for(const [x,y,w] of [[52,140,7],[71,147,14],[163,141,9],[186,159,11],[57,183,11],[177,189,13],[147,225,7]]){
+    path([[x-w,y],[x-2,y+1],[x+4,y],[x+w,y]],'#d2cda4');
+    path([[x-4,y+2],[x+1,y+3],[x+6,y+2]],'#90a990');
+  }
+  star(174,179,1.1);star(43,155,.65);star(156,212,.8);
+  for(const [x,y] of [[32,111],[36,105],[191,97],[194,91],[16,88],[207,70],[159,120]]){
+    oval(x,y,2,2,'#a6e3ce');oval(x,y,1,1,'#3e9297');box(x-1,y-1,1,1,'#e6f4d7');
+  }
+  background.getContext('2d').drawImage(stage,0,0);
+}
+const ink='#23394f';
+function shellRays(){
+  return Array.from({length:10},(_,i)=>{
+    const a=(-70+i*140/9)*Math.PI/180,r=41-9*(Math.abs(i-4.5)/4.5)**1.55;
+    return [Math.sin(a)*r,-Math.cos(a)*r];
+  });
+}
+function shellEdge(a,b){
+  const [ax,ay]=a,[bx,by]=b,mx=(ax+bx)/2,my=(ay+by)/2;
+  const tip=[mx*1.115,my*1.115];
+  return [[ax,ay],[mix(ax,tip[0],.37),mix(ay,tip[1],.76)],tip,
+    [mix(bx,tip[0],.37),mix(by,tip[1],.76)],[bx,by]];
+}
+// Collisions use the scalloped silhouette that is actually drawn, not a box.
+const boardRays=shellRays();
+const boardOutline=[[CX,BOARD.y+BOARD.scale],
+  ...boardRays.slice(0,-1).flatMap((a,i)=>shellEdge(a,boardRays[i+1]))
+    .map(([x,y])=>[CX+x*BOARD.scale,BOARD.y+y*BOARD.scale])];
+function shell(x,y,s){
+  // Each flute has a scalloped lip, a warm recessed side and a pearly ridge.
+  const p=(points,c)=>poly(points.map(([a,b])=>[x+a*s,y+b*s]),c);
+  const L=(points,c)=>path(points.map(([a,b])=>[x+a*s,y+b*s]),c);
+  const rays=shellRays();
+  for(let i=0;i<9;i++){
+    const [ax,ay]=rays[i],[bx,by]=rays[i+1],mx=(ax+bx)/2,my=(ay+by)/2;
+    const tip=[mx*1.115,my*1.115],edge=[[0,1],...shellEdge(rays[i],rays[i+1]),[0,1]];
+    p(edge,'#f49c94');p([[0,0],[ax,ay],[mx,my],[mx*.7,my*.67]],'#d77e87');
+    p([[0,-1],[mx*.69,my*.68],tip,[mix(tip[0],bx,.6),mix(tip[1],by,.3)]],'#ffcfb2');
+    L(edge.slice(1,-1),ink);L([[ax*.94,ay*.94],[tip[0]*.95,tip[1]*.95],[bx*.96,by*.96]],'#ffe3bf');
+    L([[ax,ay],[ax*.57,ay*.54],[0,0]],'#b06c81');
+  }
+  L([[0,0],rays[0]],ink);L([[0,0],rays[9]],ink);
+}
+function drawStand(){
+  oval(CX,131,18,3,'#659991');oval(CX,130,11,2,'#477a7d');
+  poly([[110,129],[113,125],[113,82],[120,82],[120,125],[124,129]],'#335960');
+  box(CX-2,85,4,41,'#749b8c');box(CX-1,89,1,36,'#bebf96');
+  for(let y=109;y<126;y+=6)line(CX-3,y,CX+3,y-2,'#497b78');
+}
+function drawBackboard(){
+  shell(CX,BOARD.y,BOARD.scale);
+  oval(CX,RIM-7,4,4,'#c27c82');oval(CX,RIM-8,3,3,'#ffe2c3');box(CX-1,RIM-10,2,1,'#fff4cf');
+}
+function hoopFront(tug){
+  const y=RIM+Math.round(tug),p=[[CX-HOOP.outer,RIM],[CX-13,y+2],
+    [CX-7,y+4],[CX+7,y+4],[CX+13,y+2],[CX+HOOP.outer,RIM]];
+  path(p,'#673e51',3);path(p.map(([x,y])=>[x,y-1]),'#fc9372',3);path(p.slice(1,-1),'#ffce9b');
+}
+function hoopBack(tug){
+  oval(CX,RIM,HOOP.outer,4,'#693e58');
+  oval(CX,RIM-1,HOOP.outer-1,3,'#f2a18b');oval(CX,RIM,HOOP.inner,2,'#504251');
+}
+function hoopNet(tug){
+  const y=RIM+Math.round(tug),end=y+HOOP.net+tug;
+  for(let i=0;i<=8;i++){
+    const f=i/8,x=mix(CX-HOOP.outer+1,CX+HOOP.outer-1,f),bot=mix(CX-HOOP.foot,CX+HOOP.foot,f);
+    const a=[x,y+Math.sin(Math.PI*f)*3],b=[mix(x,bot,.52),y+8+Math.sin(Math.PI*f)*2],c=[bot,end+Math.sin(Math.PI*f)];
+    path([a,b,c],i%2?'#eaca9d':'#ffe3b2');
+    if(i<8){
+      const next=[mix(x+(HOOP.outer-1)/4,bot+HOOP.foot/4,.52),b[1]];
+      path([a,next,c],'#f5deab');
+    }
+  }
+  path([[CX-HOOP.foot,end],[CX-4,end+1],[CX+4,end+1],[CX+HOOP.foot,end]],'#dba582');
+}
+// Match top-down-sammy-reference-v3.png on the 233px logical screen.
+// The ball ends one pixel ahead of the snout; both share the rim's centerline.
+const ballHome={x:CX,y:166,r:11};
+// In each palette: outline, deep shadow, shadow, body, midtone, light, ridge, accent.
+const sammyPalettes = {
+  blue:    ['#0f2253','#123f7a','#165898','#2073bb','#2f8cd0','#3b9fde','#48b4e7','#35eff8'],
+  pink:    ['#531635','#7b214c','#a92f68','#d43f80','#e15a99','#f57db2','#ff9bca','#ffb4dd'],
+  green:   ['#153d33','#1c5336','#247543','#2e9951','#4cb95e','#6cce72','#92e994','#c1fba5'],
+  robot:   ['#293642','#654347','#526a7a','#8299a6','#be7740','#eb984b','#ffc777','#ffe2a1'],
+  punk:    ['#242439','#3a384b','#565569','#747b92','#929db3','#b5becf','#d8dce2','#f2e8de'],
+  'x-ray': ['#132e43','#193a50','#215366','#2c657b','#38798b','#5099a7','#69c3c8','#9fefdc'],
+  pony:    ['#3f3b5b','#625674','#9987ab','#bdb3cc','#d9d1e8','#ede2ef','#faf1f5','#fff9e6'],
+};
+function drawSammy(skin = 'blue'){
+  const [ink,deep,shade,body,mid,sky,light,accent] = sammyPalettes[skin];
+  const cream='#fbeed9';
+  // Mirrored contours keep the overhead head, paired eyes and fins aligned.
+  const symmetric=(half,c)=>poly([
+    ...half.map(([x,y])=>[CX-x,y]),
+    ...half.toReversed().map(([x,y])=>[CX+x,y])
+  ],c);
+  const side=(points,d,c)=>poly(points.map(([x,y])=>[CX+d*x,y]),c);
+
+  // Only the roots of the side fins peek into the bottom of the display.
+  for(const d of [-1,1]){
+    side([[21,215],[25,219],[30,225],[34,235],[24,239],[19,228]],d,ink);
+    side([[22,218],[25,222],[28,226],[31,234],[25,235],[21,227]],d,shade);
+    side([[23,219],[25,223],[29,230],[26,229],[23,225]],d,sky);
+  }
+  // Snout first, with the head broadening behind the eyes. The back continues
+  // below the screen so the circular edge also crops it during a shooting hop.
+  symmetric([[0,178],[3,178],[6,180],[9,184],[13,189],[17,193],
+    [20,198],[22,204],[24,212],[24,223],[25,237],[27,255]],ink);
+  symmetric([[0,180],[3,180],[6,182],[9,186],[13,191],[16,195],
+    [19,200],[21,206],[22,213],[22,225],[24,241],[25,255]],body);
+  symmetric([[0,181],[3,181],[6,184],[9,188],[12,193],[15,198],
+    [17,206],[18,213],[16,219],[13,222],[14,238],[15,255]],mid);
+  symmetric([[0,183],[3,184],[6,188],[9,193],[11,199],[12,206],
+    [11,211],[8,215],[5,218],[0,220]],sky);
+  // Narrow cyan ridge follows the top of his snout, rather than a side cheek.
+  symmetric([[0,182],[1,184],[1,189],[3,192],[2,196],[1,198],
+    [1,204],[0,211]],light);
+  symmetric([[0,184],[1,187],[1,191],[2,193],[1,196],[0,206]],accent);
+  for(const d of [-1,1]){
+    side([[20,209],[21,212],[21,221],[23,237],[25,255],[16,255],
+      [15,232],[16,221],[18,215]],d,shade);
+    side([[21,214],[22,220],[23,232],[24,255],[21,255],[20,232]],d,deep);
+    // The two eyes hug the outer head contour and look up the lane.
+    side([[14,193],[17,193],[19,196],[21,201],[21,207],
+      [18,206],[16,203],[14,198]],d,ink);
+    side([[15,195],[17,195],[19,198],[20,202],[20,205],
+      [18,204],[17,201],[15,199]],d,cream);
+    side([[15,195],[17,195],[18,197],[18,201],[16,201],[15,199]],d,'#0c1831');
+    box(CX+d*16,195,1,1,cream);
+  }
+  // The dorsal stays visible at bottom center, in the approved reference spot.
+  symmetric([[0,213],[2,214],[4,219],[6,226],[9,239],[10,255]],ink);
+  symmetric([[0,215],[1,215],[3,220],[5,228],[7,240],[8,255]],shade);
+  poly([[CX,216],[CX,255],[CX-7,255],[CX-5,233],[CX-3,223]],mid);
+  path([[CX-1,217],[CX-3,223],[CX-5,232]],sky);
+
+  if (skin === 'robot') {
+    for (const d of [-1,1]) {
+      side([[5,188],[9,193],[12,202],[10,207],[6,208],[9,202]],d,'#61474a');
+      side([[7,209],[13,207],[16,212],[15,219],[8,220]],d,'#415462');
+      side([[8,210],[13,209],[15,212],[14,217],[9,218]],d,'#b5c7cd');
+      box(CX+d*12,212,2,2,'#ffc573');
+      box(CX+d*18,213,1,1,'#d1f3fa');
+    }
+  }
+  if (skin === 'punk') {
+    symmetric([[0,213],[3,214],[5,218],[5,222],[7,225],[7,229],[10,233],[12,243],[13,255]],'#641934');
+    symmetric([[0,215],[2,215],[3,219],[4,223],[6,226],[6,230],[9,234],[11,244],[11,255]],'#e33a57');
+    path([[CX-1,216],[CX-2,220],[CX-3,224],[CX-5,228],[CX-7,234]],'#ff8a86');
+    side([[14,212],[11,217],[14,217],[10,222],[17,215],[14,215],[16,212]],-1,'#ffcd63');
+  }
+  if (skin === 'x-ray') {
+    path([[CX,195],[CX,210],[CX,225],[CX,242],[CX,255]],'#8edbcf');
+    for (const d of [-1,1]) {
+      for (let y=204;y<=229;y+=4) {
+        const reach = Math.min(15, 8 + y - 204);
+        path([[CX,y],[CX+d*(reach-4),y+1],[CX+d*reach,y+4]],'#8edbcf');
+      }
+      box(CX+d*12,217,2,2,'#f3a8cb');
+    }
+  }
+  if (skin === 'pony') {
+    symmetric([[0,211],[3,212],[5,215],[6,221],[8,226],[10,235],[11,255]],'#8675a7');
+    path([[CX-1,213],[CX-3,218],[CX-4,225],[CX-6,232],[CX-9,245]],'#a6d8ec',2);
+    path([[CX+1,214],[CX+3,219],[CX+4,226],[CX+6,234],[CX+8,245]],'#efaccd',2);
+    path([[CX,216],[CX,221],[CX+1,229],[CX+1,237],[CX+3,247]],'#ffdb91',2);
+  }
+}
+function ball(x,y,r,spin){
+  // Meridians meet at the offset valve. Lighting stays fixed while the panels rotate.
+  const shades=[['#ff9877','#ec6e61','#bc5560'],['#fff1cb','#f6d69d','#cda980'],['#84ddce','#4cb4ae','#38878d'],['#ffe3a4','#f7bf72','#d78e60']];
+  const cs=Math.cos(spin),sn=Math.sin(spin);
+  for(let j=-Math.ceil(r);j<=r;j++)for(let i=-Math.ceil(r);i<=r;i++){
+    const a=i/r,b=j/r,d=a*a+b*b;if(d>1)continue;
+    let color='#3d4255';
+    if(d<(1-1/r)**2){
+      const z=Math.sqrt(1-d),u=a*cs+b*sn,v=b*cs-a*sn;
+      const phi=Math.atan2(v*.88+z*.40,u+.32*z)+Math.PI;
+      const band=Math.floor(phi/(Math.PI/4))%4;
+      color=shades[band][a*.37+b*.66>.45?2:a*.37+b*.66>-.15?1:0];
+      if((u+.28)**2+(v+.38)**2<.018)color='#fff3ce';
+    }
+    box(x+i,y+j,1,1,color);
+  }
+  if(r>8){box(x-r*.5,y-r*.57,3,1,'#fff4d4');box(x-r*.61,y-r*.46,2,1,'#fff4d4')}
+}
+const digits=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'];
+function number(value,x,y,c){
+  [...String(value).padStart(2,'0')].forEach((ch,i)=>[...digits[+ch]].forEach((bit,j)=>{if(bit==='1')box(x+i*8+(j%3)*2,y+Math.floor(j/3)*2,2,2,c)}));
+}
+function scoreboard(seconds,count){
+  poly([[85,15],[146,15],[150,19],[150,30],[146,34],[85,34],[81,30],[81,19]],'#1a4c5c');
+  box(86,15,59,1,'#b2ded0');box(85,32,62,1,'#37727c');box(115,19,1,11,'#548587');
+  oval(90,24,4,4,'#a6deca');oval(90,24,3,3,'#1a4c5c');path([[90,21],[90,24],[92,25]],'#d3e8c9');
+  number(seconds,97,19,seconds<=5?'#ffae91':'#fff0c7');
+  path([[121,23],[123,28],[126,28],[128,23]],'#e6c9a9');box(120,21,10,2,'#ffab8d');
+  number(count,133,19,'#fff0c7');
+}
+const letters={A:[2,5,7,5,5],B:[6,5,6,5,6],C:[7,4,4,4,7],D:[6,5,5,5,6],E:[7,4,6,4,7],F:[7,4,6,4,4],G:[7,4,5,5,7],H:[5,5,7,5,5],I:[7,2,2,2,7],K:[5,5,6,5,5],L:[4,4,4,4,7],M:[17,27,21,17,17],N:[9,13,11,9,9],O:[7,5,5,5,7],P:[7,5,7,4,4],R:[6,5,6,5,5],S:[7,4,7,1,7],T:[7,2,2,2,2],U:[5,5,5,5,7],W:[17,17,21,27,17],'+':[0,2,7,2,0],'1':[2,6,2,2,7]};
+function label(str,y,color){
+  const glyphs=[...str].map(ch=>letters[ch]||[0,0,0,0,0]);
+  const widths=glyphs.map(rows=>Math.max(3,Math.max(...rows).toString(2).length));
+  const width=widths.reduce((sum,w)=>sum+w+1,0)-1;
+  let x=CX-Math.floor(width/2);
+  box(x-4,y-3,width+8,11,'#1b4a59');
+  glyphs.forEach((rows,i)=>{
+    const w=widths[i];
+    rows.forEach((bits,j)=>{for(let k=0;k<w;k++)if(bits&(1<<(w-k-1)))box(x+k,y+j,1,1,color)});
+    x+=w+1;
+  });
+}
+const ROUND=30000,FLIGHT=735,RELOAD=155;
+const PUSH=90, LAND=330;
+const SETTLE={'+1':320,BACKBOARD:520,RIM:460,LONG:420,SHORT:420,WIDE:420};
+let phase='ready',ends=0,score=0,shot=null,aftermath=null,gesture=null,keyDown=null,reloadAt=0,frame=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function shotFor(dx,rise,ms){
+  const velocity=rise/Math.max(55,ms);
+  const energy=rise*.70+Math.min(velocity,1.4)*43;
+  const error=(energy-59)/60;
+  // A shallow slope near regulation distance gives natural flicks some latitude.
+  const depth=1+clamp(error*(.20+.33*Math.min(1,Math.abs(error))),-.55,.72);
+  const side=clamp(dx/Math.max(rise,1),-1.8,1.8)*52;
+  return {depth,side};
+}
+function project(shot,t){
+  const z=t*shot.depth, scale=1-.32*z;
+  const lift=reduced?0:9;
+  const arc=64+Math.max(0,shot.depth-1)*32;
+  const height=mix(200-ballHome.y+lift,44/.68,t)+4*arc*t*(1-t);
+  return {x:mix(ballHome.x+(reduced?0:1),CX,t)+shot.side*t,y:200-68*z-height*scale,r:ballHome.r*scale,spin:(shot.side<0?-1:1)*t*3.1};
+}
+function atHoop(shot){
+  const {x,y,r}=project(shot,1);
+  const horizontal=(x-CX)/(HOOP.inner-r),vertical=(y-RIM)/4.5;
+  const error=Math.hypot(horizontal,vertical);
+  if(error<=1)return '+1';
+  if(error<1.4 || (Math.abs(y-RIM)<5+r*.3 && Math.abs(x-CX)<HOOP.outer+r))return 'RIM';
+  if(Math.abs(horizontal)>Math.abs(vertical))return 'WIDE';
+  return y<RIM?'LONG':'SHORT';
+}
+function touchesBoard(p){
+  let inside=false;
+  for(let i=0,j=boardOutline.length-1;i<boardOutline.length;j=i++){
+    const [ax,ay]=boardOutline[j],[bx,by]=boardOutline[i];
+    if((ay>p.y)!==(by>p.y) && p.x<(bx-ax)*(p.y-ay)/(by-ay)+ax)inside=!inside;
+    const dx=bx-ax,dy=by-ay;
+    const u=clamp(((p.x-ax)*dx+(p.y-ay)*dy)/(dx*dx+dy*dy||1),0,1);
+    if(Math.hypot(p.x-ax-u*dx,p.y-ay-u*dy)<=p.r)return true;
+  }
+  return inside;
+}
+function boardContact(params){
+  const t=BOARD.depth/params.depth;
+  if(t>1)return null;
+  const point=project(params,t);
+  return touchesBoard(point)?{t,point}:null;
+}
+function rimContact(params){
+  // Stop a rim miss when the descending ball first touches the upper lip.
+  let lo=.5,hi=1;
+  for(let i=0;i<16;i++){
+    const t=(lo+hi)/2,p=project(params,t);
+    if(p.y+p.r>=RIM-1)hi=t;else lo=t;
+  }
+  return {t:hi,point:project(params,hi)};
+}
+function canShoot(now){
+  return !shot && now>=reloadAt && (phase!=='live'||now<ends);
+}
+function begin(now){
+  phase='live';score=0;ends=now+ROUND;reloadAt=0;shot=aftermath=null;
+  startButton.disabled=true;startButton.firstChild.textContent='Round in play ';startButton.querySelector('span').textContent='●';
+  message.textContent='Flick up to shoot.';schedule();
+}
+function launch(params,now){
+  if(!canShoot(now))return;
+  if(phase!=='live')begin(now);
+  const target=atHoop(params),board=boardContact(params);
+  const rim=target==='RIM'?rimContact(params):null;
+  const hitRim=rim && (!board||rim.t<board.t);
+  const contact=hitRim?rim:board,outcome=hitRim?'RIM':board?'BACKBOARD':target;
+  shot={...params,start:now,contact,outcome,arrives:now+PUSH+(FLIGHT-PUSH)*(contact?.t??1)};
+  schedule();
+}
+function resolve(now){
+  if(shot && now>=shot.arrives){
+    const {outcome}=shot;
+    aftermath={...shot,at:shot.arrives,duration:SETTLE[outcome]};
+    if(outcome==='+1')score++;
+    message.textContent=outcome==='+1'?'Basket! '+score+(score===1?' point.':' points.'):
+      ({SHORT:'Short. Flick a little farther.',LONG:'Long. Over the backboard.',BACKBOARD:'Off the backboard. Ease up on the flick.',WIDE:'Wide. Aim closer to straight up.',RIM:'Off the rim.'})[outcome];
+    reloadAt=aftermath.at+aftermath.duration+RELOAD;
+    shot=null;
+  }
+  if(phase==='live' && now>=ends && !shot){
+    phase='over';gesture=keyDown=null;startButton.disabled=false;
+    startButton.firstChild.textContent='Play again ';startButton.querySelector('span').textContent='↗';
+    message.textContent='Final score · '+score+(score===1?' basket':' baskets');
+  }
+}
+function motionBall(p){ball(p.x,p.y,p.r,p.spin)}
+function aftermathPosition(a,t){
+  const end=a.contact?.point??project(a,1),side=Math.sign(end.x-CX)||1;
+  let x=end.x,y=end.y,r=end.r*(1-.18*t);
+  if(a.outcome==='+1'){
+    x=mix(end.x,CX,t*.75);y+=32*t*t;
+  }else if(a.outcome==='BACKBOARD'||a.outcome==='RIM'){
+    // Kick sideways before dropping so a rebound cannot fall through the net.
+    x+=side*36*(1-(1-t)**2);
+    y+=(a.outcome==='BACKBOARD'?68:48)*t*t-22*Math.sin(Math.PI*t);
+  }else if(a.outcome==='LONG'){
+    // Overthrows recede behind the shell and disappear above the opening.
+    y=Math.min(RIM-10,y+18*t*t);r=end.r*(1-.38*t);
+  }else{
+    x+=side*10*t;y+=48*t*t+8*t;
+  }
+  return {x,y,r,spin:end.spin+t};
+}
+function impactFlash(a,age){
+  if(reduced||age>110||!['BACKBOARD','RIM'].includes(a.outcome))return;
+  const p=a.contact?.point??project(a,1),r=p.r+2;
+  for(const d of [-1,1])path([[p.x+d*r,p.y-2],[p.x+d*(r+3),p.y-5]],'#fff1c8');
+  line(p.x,p.y-r,p.x,p.y-r-4,'#fff1c8');
+}
+function flyingBall(a,t){
+  if(!reduced && t>.08){
+    for(const d of [.08,.045]){const p=project(a,t-d);box(p.x,p.y,2,2,'#e6ebc5')}
+  }
+  motionBall(project(a,t));
+}
+function draw(now){
+  resolve(now);
+  const age=aftermath?now-aftermath.at:Infinity;
+  const tug=age<285 && aftermath.outcome==='+1' && !reduced?3*Math.sin(age/285*Math.PI):0;
+  g.drawImage(background,0,0);
+  const elapsed=shot?now-shot.start:Infinity;
+  const t=clamp((elapsed-PUSH)/(FLIGHT-PUSH),0,1);
+  const activeFall=aftermath && age<aftermath.duration;
+  const behindBoard=shot && elapsed>=PUSH && t*shot.depth>BOARD.depth;
+  if(behindBoard)flyingBall(shot,t);
+  if(activeFall && aftermath.outcome==='LONG')motionBall(aftermathPosition(aftermath,age/aftermath.duration));
+  drawStand();drawBackboard();hoopBack(tug);
+  // Only scored baskets pass behind the front rim and through the net mesh.
+  const inside=shot && shot.outcome==='+1' && t>.7 && project(shot,t).y<=RIM+4;
+  if(inside)motionBall(project(shot,t));
+  if(activeFall && aftermath.outcome==='+1')motionBall(aftermathPosition(aftermath,age/aftermath.duration));
+  hoopNet(tug);hoopFront(tug);
+  if(activeFall && !['+1','LONG'].includes(aftermath.outcome)){
+    motionBall(aftermathPosition(aftermath,age/aftermath.duration));impactFlash(aftermath,age);
+  }
+  // Carry the ball through the upward push. At the crest it leaves the
+  // snout at exactly the same position as the first sample of its flight.
+  let hop=0;
+  if(!reduced && elapsed<LAND){
+    hop=elapsed<PUSH?Math.sin(elapsed/PUSH*Math.PI/2):Math.cos((elapsed-PUSH)/(LAND-PUSH)*Math.PI/2)**2;
+  }
+  g.save();g.translate(Math.round(hop),-Math.round(9*hop));
+  drawSammy();
+  if((!shot && now>=reloadAt && phase!=='over') || elapsed<PUSH)ball(ballHome.x,ballHome.y,ballHome.r,0);
+  g.restore();
+  if(shot && elapsed>=PUSH && !inside && !behindBoard)flyingBall(shot,t);
+  if(gesture && gesture.start.y-gesture.end.y>7){
+    const a=measure(gesture);
+    for(const u of [.10,.18,.26]){
+      const p=project(a,u);oval(p.x,p.y,1,1,'#fff2c7');
+    }
+  }
+  scoreboard(phase==='ready'?30:Math.max(0,Math.ceil((ends-now)/1000)),score);
+  if(phase==='over')label('TIME UP',114,'#fff1c8');
+  else if(age<640 && !shot)label(aftermath.outcome,114,aftermath.outcome==='+1'?'#ffdf8e':'#ffbea0');
+  screen.clearRect(0,0,466,466);screen.save();screen.beginPath();screen.arc(233,233,233,0,Math.PI*2);screen.clip();
+  screen.imageSmoothingEnabled=false;screen.drawImage(stage,0,0,466,466);screen.restore();
+}
+function schedule(){
+  if(frame)return;
+  frame=requestAnimationFrame(now=>{frame=0;draw(now);if(phase==='live'||(aftermath && now-aftermath.at<aftermath.duration))schedule()});
+}
+function point(e){
+  const b=court.getBoundingClientRect();
+  return {x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*W/b.height,at:e.timeStamp};
+}
+function measure(s){
+  return shotFor(s.end.x-s.start.x,s.start.y-s.end.y,s.end.at-s.start.at);
+}
+court.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!e.isPrimary||gesture||keyDown!==null||!canShoot(performance.now()))return;
+  const p=point(e);if(Math.hypot(p.x-116.5,p.y-116.5)>116.5)return;
+  court.focus({preventScroll:true});court.setPointerCapture(e.pointerId);
+  gesture={id:e.pointerId,start:p,end:p};
+});
+court.addEventListener('pointermove',e=>{
+  if(gesture?.id!==e.pointerId)return;
+  gesture.end=point(e);schedule();
+});
+court.addEventListener('pointerup',e=>{
+  if(gesture?.id!==e.pointerId)return;
+  const s=gesture;s.end=point(e);gesture=null;
+  if(s.start.y-s.end.y>=10)launch(measure(s),performance.now());
+  schedule();
+});
+function cancel(){gesture=null;keyDown=null;schedule()}
+for(const event of ['lostpointercapture','pointercancel'])court.addEventListener(event,e=>{if(e.pointerId===gesture?.id)cancel()});
+window.addEventListener('blur',cancel);
+startButton.addEventListener('click',()=>{begin(performance.now());court.focus({preventScroll:true})});
+court.addEventListener('keydown',e=>{
+  if(e.code!=='Space')return;e.preventDefault();
+  if(e.repeat||keyDown!==null||gesture||!canShoot(performance.now()))return;
+  keyDown=performance.now();
+});
+court.addEventListener('keyup',e=>{
+  if(e.code!=='Space'||keyDown===null)return;e.preventDefault();
+  const ms=performance.now()-keyDown;keyDown=null;launch(shotFor(0,18+Math.min(ms,650)*.16,160),performance.now());
+});
+drawBackground();draw(performance.now());
+const mark=document.querySelector('#mark').getContext('2d');
+mark.imageSmoothingEnabled=false;mark.drawImage(stage,83,38,66,47,1,4,22,16);
+</script></body></html>

@@ -1,0 +1,10 @@
+# Each origin uses its own build directory.
+/build-*/
+/playtest/build/
+*.log
+
+# Local recordings and encoded packs for a custom handheld.
+/private-prompts/
+*.wav
+*.pcm
+/.private-prompts-*/

@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Compare the five reviewed npm releases with public, pinned inputs. No package code runs."""
+
+import argparse
+from base64 import b64encode
+from concurrent.futures import ThreadPoolExecutor
+import csv
+import gzip
+from hashlib import sha256, sha512
+from io import BytesIO
+import json
+import math
+from pathlib import Path
+import re
+import struct
+import subprocess
+import tarfile
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCS = ROOT / "docs/development"
+HOSTS = {"codeload.github.com", "raw.githubusercontent.com", "registry.npmjs.org"}
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def rows(name):
+    return list(csv.DictReader((DOCS / f"dependencies.{name}.csv").read_text().splitlines()))
+
+
+def load_inputs(cache, fetch):
+    pins = rows("evidence")
+    require(len({p["file"] for p in pins}) == len(pins), "Duplicate evidence path")
+    if fetch:
+        require(not cache.resolve().is_relative_to(ROOT), "Use an external cache")
+        cache.mkdir(parents=True, exist_ok=True)
+
+    def load(pin):
+        name = pin["file"]
+        url = urlsplit(pin["url"])
+        require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", name)
+                and url.scheme == "https" and url.netloc in HOSTS and not url.query and not url.fragment,
+                f"Check evidence pin {name}")
+        path = cache / name
+        if path.exists():
+            data = path.read_bytes()
+        else:
+            require(fetch, f"Missing cached evidence {name}")
+            data = subprocess.check_output([
+                "curl", "-q", "-fsS", "--proto", "=https", "--connect-timeout", "10", "--max-time", "90",
+                "--max-filesize", "33554432", "--retry", "2", pin["url"],
+            ])
+        require(sha256(data).hexdigest() == pin["sha256"], f"Evidence mismatch for {name}")
+        if fetch and not path.exists():
+            with path.open("xb") as stream:
+                stream.write(data)
+        return name, data
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return dict(pool.map(load, pins))
+
+
+def files(content):
+    # Read regular members only. Nothing from an archive is extracted onto disk.
+    result = {}
+    with tarfile.open(fileobj=BytesIO(content), mode="r:gz") as archive:
+        for member in archive:
+            if not member.isfile():
+                continue
+            path = member.name.split("/", 1)[1]
+            require(path not in result, f"Duplicate archive path {path}")
+            result[path] = archive.extractfile(member).read()
+    return result
+
+
+def check_releases(data):
+    lock = (ROOT / "pnpm-lock.yaml").read_text()
+    declarations = {r["package"]: r["manifest_sha256"] for r in rows("declarations")}
+    installed = {}
+    for name in ("scroll-2.3.8", "client-only-0.0.1", "brotli-2.1.0", "dfa-2.0.0", "eng-1.0.0"):
+        archive = data[name + ".tgz"]
+        package = files(archive)
+        meta = json.loads(package["package.json"])
+        key = meta["name"] + "@" + meta["version"]
+        digest = b64encode(sha512(archive).digest()).decode()
+        require(re.search(r"^  '?" + re.escape(key) + r"'?:\n    resolution: \{integrity: sha512-"
+                          + re.escape(digest) + r"\}", lock, re.M), f"Lock mismatch for {key}")
+        require(sha256(package["package.json"]).hexdigest() == declarations[key],
+                f"Installed manifest mismatch for {key}")
+        installed[meta["name"]] = package
+    require(len(installed) == len(declarations), "Check release coverage")
+    return installed
+
+
+def check_scroll(package, data):
+    later = files(data["scroll-2.3.9.tgz"])
+    text = later.pop("LICENSE")
+    pin = next(p for p in rows("sources") if p["relative_notice_path"] == "react-remove-scroll-bar/LICENSE.txt")
+    require(sha256(text).hexdigest() == pin["sha256"], "Maintainer license changed")
+    old = json.loads(package["package.json"])
+    require(json.loads(later["package.json"]) == {**old, "version": "2.3.9"}, "Scroll manifest differs")
+    require(len(later) == 27 and {**later, "package.json": package["package.json"]} == package,
+            "Scroll implementation differs")
+    print("Scroll bar 2.3.8 matches all 26 non-manifest files in the licensed 2.3.9 release.")
+
+
+def check_dfa(package, data):
+    source = files(data["dfa-source.tgz"])
+    for path in ("README.md", "package.json"):
+        require(package[path] == source[path], f"dfa mismatch in {path}")
+    mapped = set()
+    for entry in ("index", "compile"):
+        mapping = json.loads(package[f"dist/{entry}.js.map"])
+        require(len(mapping["sources"]) == len(mapping["sourcesContent"]), "Incomplete dfa source map")
+        for file, text in zip(mapping["sources"], mapping["sourcesContent"]):
+            path = file.removeprefix("../")
+            if path == "src/grammar.js":
+                require("Generated by PEG.js 0.10.0" in text and "src/grammar.peg" in source,
+                        "Check dfa grammar generator")
+            else:
+                require(text.encode() == source[path], f"Check dfa input {path}")
+            mapped.add(path)
+    require(len(mapped) == 7, "Check dfa source map coverage")
+    print("dfa maps six original sources and one generated PEG.js parser.")
+
+
+def check_brotli(package, data):
+    source = files(data["brotli-source.tgz"])
+    generated = "build/encode.js"
+    require(len(package) == 21 and [k for k, v in package.items() if source.get(k) != v] == [generated],
+            "Check Brotli source correspondence")
+    require(package[generated] == files(data["brotli-2.2.0.tgz"])[generated],
+            "Brotli encoder differs from the subsequent release")
+    print("Brotli matches 20 source files. The generated encoder matches the later release.")
+
+
+def single(value):
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+
+def integer_model(original):
+    """Rebuild only the pinned English model's Tesseract 4 format, in memory."""
+    # The upstream English network has one convolution, four LSTMs (four gates
+    # per layer) and one output. Each header has flags, two dimensions and a
+    # zero fill value. This is deliberately not a general traineddata parser.
+    header = struct.Struct("<I24q")
+    count, *offsets = header.unpack_from(original)
+    require(count == 24 and offsets[:17] == [-1] * 17 and offsets[17] == header.size,
+            "Check English traineddata layout")
+    network = original[offsets[17]:offsets[18]]
+    dimensions = [(16, 10)] + [(64, 81)] * 4 + [(96, 161)] * 4 + [(96, 193)] * 4 + [(512, 609)] * 4 + [(111, 513)]
+    rebuilt = bytearray()
+    position = states = 0
+    for height, width in dimensions:
+        marker = struct.pack("<BIId", 0x84, height, width, 0)
+        start = network.index(marker, position)
+        # Network::DeSerialize maps temporary training states to disabled.
+        metadata, changed = re.subn(rb"\x02(?=[\x00\x01]\xc0\x00\x00\x00)", b"\x00", network[position:start])
+        states += changed
+        rebuilt.extend(metadata)
+        rebuilt.extend(struct.pack("<BIIb", 0x85, height, width, 0))
+        position = start + len(marker)
+        scales = []
+        # WeightMatrix::ConvertToInt and Serialize use single precision
+        # internally, then write the row scales as doubles. Round ties away
+        # from zero. Each signed coefficient occupies one byte.
+        for _ in range(height):
+            values = struct.unpack_from(f"<{width}d", network, position)
+            position += 8 * width
+            scale = single(single(max(map(abs, values))) / 127)
+            scales.append(single(single(scale / 127) * 127))
+            for value in values:
+                coefficient = single(single(value) / (scale or 1))
+                rebuilt.append(int(coefficient + math.copysign(0.5, coefficient)) & 255)
+        scales.extend([0.0] * (-height % 4))
+        rebuilt.extend(struct.pack(f"<I{len(scales)}d", len(scales), *scales))
+
+    # The footer contains the recognizer flags and six remaining scalars.
+    footer = bytearray(network[position:])
+    require(states == 13 and len(footer) == 117 and footer[-28] == 64, "Check English network metadata")
+    footer[-28] |= 1  # TF_INT_MODE
+    rebuilt.extend(footer)
+    delta = len(rebuilt) - len(network)
+    updated = offsets[:18] + [n + delta for n in offsets[18:]]
+    return header.pack(count, *updated) + rebuilt + original[offsets[18]:]
+
+
+def check_english(package, data):
+    for script, path in (("gen-index.js", "index.js"), ("gen-pkg.js", "package.json"), ("gen-readme.js", "README.md")):
+        # Read the three literal templates, never execute the scripts.
+        template = data[script].split(b"`", 1)[1].rsplit(b"`", 1)[0].replace(b"\\`", b"`")
+        result = template.replace(b"${lang}", b"eng").replace(b"${version}", b"1.0.0")
+        require(result == package[path], f"Check Naptha template {script}")
+    for directory, name in (("4.0.0", "legacy.gz"), ("4.0.0_best_int", "best-int.gz")):
+        require(directory.encode() in data["gen-traineddata.js"]
+                and package[f"{directory}/eng.traineddata.gz"] == data[name], f"Check Naptha {directory}")
+    require(len(package) == 5 and gzip.decompress(data["legacy.gz"]) == data["legacy.traineddata"],
+            "Check legacy model or additional English package files")
+    require(b"combine_tessdata -c" in data["gzip-integerize-traineddata.sh"], "Check model conversion command")
+    converted = integer_model(data["best.traineddata"])
+    require(converted == gzip.decompress(data["best-int.gz"]), "Integerized English model differs")
+    print(f"English OCR matches five package files and all {len(converted):,} converted model bytes.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cache", type=Path, required=True, help="External directory with the pinned public inputs")
+    parser.add_argument("--fetch", action="store_true", help="Fetch missing pins into the external cache")
+    args = parser.parse_args()
+    data = load_inputs(args.cache, args.fetch)
+    packages = check_releases(data)
+    print(f"Verified {len(data)} inputs, {len(packages)} locked archives and their installed declarations.")
+    check_scroll(packages["react-remove-scroll-bar"], data)
+    marker = {p: data["client-only-" + p] for p in ("index.js", "error.js", "package.json")}
+    require(marker == packages["client-only"], "Next.js client-only copy differs")
+    print("client-only matches three files in Next.js's downstream copy.")
+    check_dfa(packages["dfa"], data)
+    check_brotli(packages["brotli"], data)
+    check_english(packages["@tesseract.js-data/eng"], data)
+
+
+if __name__ == "__main__":
+    main()

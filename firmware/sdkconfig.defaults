@@ -1,0 +1,46 @@
+# Keep build times and local file paths out of release images.
+CONFIG_APP_REPRODUCIBLE_BUILD=y
+
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# Leave internal memory for radio and codec operations during a Talk handshake.
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+CONFIG_LV_FONT_MONTSERRAT_22=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_USE_QRCODE=y
+# LVGL 9.5 uses the same cadence for touch polling, animations and rendering.
+CONFIG_LV_DEF_REFR_PERIOD=16
+
+# Continuous microphone upload must keep sending across WAN round-trip delays.
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=16384
+
+# Two independent time sources. Keep startup jitter on simultaneous boots.
+CONFIG_LWIP_SNTP_MAX_SERVERS=2
+CONFIG_LWIP_SNTP_MAXIMUM_STARTUP_DELAY=1000
+
+# Let the radio rest between joins. The app also enables modem sleep while idle.
+CONFIG_ESP_WIFI_STA_DISCONNECTED_PM_ENABLE=y
+# Allow dynamic frequency scaling while the screen and audio are off.
+CONFIG_PM_ENABLE=y
+CONFIG_FREERTOS_USE_TICKLESS_IDLE=y
+CONFIG_FREERTOS_IDLE_TIME_BEFORE_SLEEP=2
+CONFIG_USJ_NO_AUTO_LS_ON_CONNECTION=y
+CONFIG_PM_LIGHT_SLEEP_CALLBACKS=y
+
+# Muse's 1.75C radio profile. A burst of small audio packets needs room for
+# block acknowledgements and receive mailboxes as well as TCP payload bytes.
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=64
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=32
+CONFIG_ESP_WIFI_TX_BA_WIN=32
+CONFIG_ESP_WIFI_RX_BA_WIN=32
+CONFIG_LWIP_TCP_WND_DEFAULT=16384
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=64
+CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=64
