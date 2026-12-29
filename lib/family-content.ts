@@ -41,6 +41,42 @@ export async function savedVersion(db: ReturnType<typeof scopedDb>, profile: str
   return row?.version;
 }
 
+// Both the gallery and household overview use $1 for the scoped profile.
+// Resolve visibility and version grouping before counting a saved creation.
+const savedSeries = `WITH candidates AS (
+  SELECT i.id,i.kind,i.title,i.description,i.body,i.url,i.source_url,i.origin,i.status,i.created_at,
+    i.favorite,NULL::text AS format,'media:'||i.id AS ref,
+    CASE WHEN i.status<>'ready' THEN t.asset_root END AS pending_root,
+    t.context_revision IS NOT NULL AND t.context_revision<>p.context_revision AS exact_only
+  FROM family_items i JOIN profiles p ON p.id=i.profile_id
+  LEFT JOIN turns t ON t.id=i.id AND t.profile_id=i.profile_id
+  WHERE i.profile_id=$1 AND i.status<>'deleting' AND NOT i.private_google
+    AND t.reply_withdrawn_at IS NULL AND NOT coalesce(t.private_google,false)
+  UNION ALL
+  SELECT f.id,'file',
+    CASE WHEN p.conversation_mode='managed' THEN coalesce(f.family_display_name,'Attachment') ELSE f.name END,
+    CASE WHEN p.conversation_mode='managed' THEN c.family_display_title ELSE c.project_title END,
+    NULL,NULL,NULL,NULL,'ready',coalesce(t.answered_at,t.created_at),f.favorite,
+    lower(substring(f.name from '[.]([a-zA-Z0-9]{1,8})$')),'file:'||f.id,NULL,
+    t.context_revision<>p.context_revision
+  FROM chat_files f JOIN turns t ON t.id=f.turn_id AND t.profile_id=f.profile_id
+  JOIN conversations c ON c.id=t.conversation_id AND c.profile_id=f.profile_id
+  JOIN profiles p ON p.id=f.profile_id
+  WHERE f.profile_id=$1 AND f.output AND NOT f.hidden_from_saved
+    AND (p.conversation_mode<>'managed' OR f.family_preview_approved)
+    AND t.status='complete' AND t.reply_withdrawn_at IS NULL AND c.project_title IS NOT NULL
+    AND NOT t.private_google AND NOT c.private_google_title
+    AND t.project_result_for IS NULL AND NOT t.project_game_draft
+), series_items AS (
+  -- After a context reset, older deliveries remain individually selectable.
+  SELECT s.*,CASE WHEN s.exact_only THEN 'exact:'||s.ref ELSE coalesce(v.series,s.pending_root,s.ref) END AS series,
+    coalesce(v.number,1) AS version_number
+  FROM candidates s LEFT JOIN saved_versions v ON v.profile_id=$1 AND v.ref=s.ref
+)`;
+
+export const savedCountSql = `${savedSeries}
+  SELECT count(DISTINCT series)::int FROM series_items WHERE status='ready'`;
+
 export async function readSavedItems(
   profileId: string,
   userId: string,
@@ -61,31 +97,11 @@ export async function readSavedItems(
   const limit = savedPageSize * Math.max(1, Math.min(options.pages ?? 1, 4));
   const terms = options.search?.slice(0, 200).toLowerCase().trim().split(/\s+/u).filter(Boolean) ?? [];
   const { rows } = await db.query<SavedItem & { cursor_at: string }>(
-    `WITH candidates AS (
-     SELECT i.id,i.kind,i.title,i.description,i.body,i.url,i.source_url,i.origin,i.status,i.created_at,i.favorite,NULL::text AS format,
-       'media:'||i.id AS ref,CASE WHEN i.status<>'ready' THEN t.asset_root END AS pending_root,
-       t.context_revision IS NOT NULL AND t.context_revision<>p.context_revision AS exact_only
-     FROM family_items i JOIN profiles p ON p.id=i.profile_id
-     LEFT JOIN turns t ON t.id=i.id AND t.profile_id=i.profile_id
-     WHERE i.profile_id=$1 AND i.status != 'deleting' AND NOT i.private_google
-       AND t.reply_withdrawn_at IS NULL AND NOT coalesce(t.private_google,false)
-     UNION ALL
-     SELECT f.id,'file',CASE WHEN p.conversation_mode='managed' THEN coalesce(f.family_display_name,'Attachment') ELSE f.name END,
-       CASE WHEN p.conversation_mode='managed' THEN c.family_display_title ELSE c.project_title END,NULL,NULL,NULL,NULL,'ready',coalesce(t.answered_at,t.created_at),f.favorite,lower(substring(f.name from '[.]([a-zA-Z0-9]{1,8})$')),'file:'||f.id,NULL,
-       t.context_revision<>p.context_revision
-     FROM chat_files f JOIN turns t ON t.id=f.turn_id AND t.profile_id=f.profile_id
-     JOIN conversations c ON c.id=t.conversation_id AND c.profile_id=f.profile_id
-     JOIN profiles p ON p.id=f.profile_id
-     WHERE (p.conversation_mode<>'managed' OR f.family_preview_approved)
-       AND f.profile_id=$1 AND f.output AND NOT f.hidden_from_saved AND t.status='complete' AND t.reply_withdrawn_at IS NULL AND c.project_title IS NOT NULL
-       AND NOT t.private_google AND NOT c.private_google_title AND t.project_result_for IS NULL AND NOT t.project_game_draft
-     ), indexed AS (
-       -- A context reset leaves older deliveries accessible by exact selection
-       -- only. Never combine them into an inaccessible history.
-       SELECT s.*,CASE WHEN s.exact_only THEN 'exact:'||s.ref ELSE coalesce(v.series,s.pending_root,s.ref) END AS series,coalesce(v.number,1) AS version_number,
+    `${savedSeries}, indexed AS (
+       SELECT s.*,
          NOT EXISTS (SELECT FROM unnest($3::text[]) term
            WHERE strpos(lower(concat_ws(' ',s.title,s.description,s.body,s.url,s.source_url)),term)=0) AS matches
-       FROM candidates s LEFT JOIN saved_versions v ON v.profile_id=$1 AND v.ref=s.ref
+       FROM series_items s
      ), saved AS (
        SELECT *,count(*) FILTER (WHERE status='ready') OVER w AS version_count,
          bool_or(matches) OVER w AS found, bool_or(favorite) OVER w AS starred,

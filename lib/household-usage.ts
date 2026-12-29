@@ -1,5 +1,6 @@
 import { scopedDb, setProfileScope } from "./db-scope";
 import { transaction } from "./db";
+import { savedCountSql } from "./family-content";
 import type { HouseholdActor } from "./household";
 import { billingProviders, deploymentBilling, type BillingProvider } from "./household-billing";
 
@@ -133,7 +134,7 @@ function readProfileUsage(
     const {
       rows: [counts],
     } = await client.query<{ saved: number; conversations: number; paired: boolean; reviewedChat: boolean }>(
-      `SELECT (SELECT count(*)::int FROM family_items WHERE profile_id=$1 AND status='ready') AS saved,
+      `SELECT (${savedCountSql}) AS saved,
         (SELECT count(DISTINCT conversation_id)::int FROM turns WHERE profile_id=$1 AND created_at>= (($3::date-6)::timestamp AT TIME ZONE $2)) AS conversations,
         EXISTS (SELECT 1 FROM turns WHERE profile_id=$1 AND voice_attempt_id IS NULL AND origin_turn_id IS NULL
           AND typed_question_approved AND web_reply_approved AND NOT voice_note

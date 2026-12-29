@@ -12,6 +12,7 @@ import { applyFamilyDecision } from "../lib/family-broker";
 import { readSavedItems, updateSavedFavorite } from "../lib/family-content";
 import { gameReleaseSources } from "../lib/project-draft";
 import { modelJobs } from "../lib/household-models";
+import { readHouseholdUsage } from "../lib/household-usage";
 import { createReadiness } from "../server/readiness";
 import { linkProjectRevision } from "../lib/revisable-assets";
 import { parsePrimaryAction } from "../lib/primary-action";
@@ -176,6 +177,22 @@ try {
   const games = async () => (await readSavedItems(profile, user, { kind: "chromatic" })).items;
   const cards = await games();
   assert.equal(cards.length, 7);
+  const checkOverview = async (expected: number) => {
+    const { usage } = await readHouseholdUsage(
+      { role: "owner", userId: admin.user, householdId: house, profileId: null },
+      [
+        { id: profile, name: "River" },
+        { id: other.profile, name: "Sky" },
+      ],
+    );
+    assert.equal((await readSavedItems(profile, user)).items.length, expected);
+    assert.deepEqual(
+      usage.map((row) => row.saved),
+      [expected, 0],
+    );
+  };
+  // Seven games and two PDFs, regardless of the number of previous versions.
+  await checkOverview(9);
   assert.deepEqual(
     files.map((ids) => cards.find((item) => item.id === ids.at(-1))?.version_count),
     counts,
@@ -236,6 +253,15 @@ try {
   );
   await owner.query("UPDATE chat_files SET hidden_from_saved=true WHERE id=$1", [latest]);
   assert.ok((await games()).some((item) => item.id === files[0][6] && item.version_number === 7));
+  await checkOverview(9);
+  const onlyVersion = files[6][0];
+  await owner.query("UPDATE chat_files SET hidden_from_saved=true WHERE id=$1", [onlyVersion]);
+  await checkOverview(8);
+  await owner.query("UPDATE chat_files SET hidden_from_saved=false WHERE id=$1", [onlyVersion]);
+  await owner.query("UPDATE chat_files SET family_preview_approved=false WHERE id=$1", [onlyVersion]);
+  await checkOverview(8);
+  await owner.query("UPDATE chat_files SET family_preview_approved=true WHERE id=$1", [onlyVersion]);
+  await checkOverview(9);
   assert.equal((await (await versions(child)).json()).versions.length, 7);
   await owner.query("UPDATE chat_files SET hidden_from_saved=false WHERE id=$1", [latest]);
   await owner.query("UPDATE households SET allow_workspace=false WHERE id=$1", [house]);
