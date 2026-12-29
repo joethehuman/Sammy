@@ -16,7 +16,7 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
     <html lang="en">
       <body data-demo={demo || undefined}>
         {demo && (
-          <aside className="demo-banner" role="note">
+          <aside className="demo-banner" aria-label="Local demo">
             <strong>Local demo</strong> · Simulated replies and reviews
             <span> · Use fictional details only</span>
           </aside>

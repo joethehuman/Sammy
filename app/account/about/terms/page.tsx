@@ -34,6 +34,17 @@ export default function Terms() {
           for how Sammy handles your information.
         </p>
       </section>
+      <section>
+        <h2>Software license</h2>
+        <p>
+          Sammy software © 2026 Joseph DeSapio. The original software is available under the{" "}
+          <a className="text-link" href="https://www.elastic.co/licensing/elastic-license" rel="noreferrer">
+            Elastic License 2.0
+          </a>
+          . The source includes separate terms for artwork and third-party material. Contact your household
+          owner for help with this installation.
+        </p>
+      </section>
     </article>
   );
 }

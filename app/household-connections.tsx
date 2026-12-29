@@ -36,6 +36,33 @@ export async function SetupGuide({
   const demo = process.env.SAMMY_LOCAL_DEMO === "1";
   const question = demo ? "Why does ice float?" : "Why can we see the Moon during the day?";
   const optional = features.filter((id) => !settings[`allow_${id}`] || !settings.services[id].ready);
+  const firstReply = () => {
+    if (reviewed) {
+      const result = demo ? "simulated review" : "review";
+      return [
+        true,
+        "Reviewed reply saved",
+        `Both the question and final reply passed ${result} in ${reviewed.name}’s chat.`,
+        householdUrl(reviewed),
+      ] as const;
+    }
+    if (!settings.services.chat.ready) {
+      return [
+        false,
+        "Set up chat before your first question",
+        "Open Connections to see what’s missing for chat and family review.",
+        householdAdminUrl("connections"),
+      ] as const;
+    }
+    return [
+      false,
+      demo ? "Try the offline example" : "Try a question",
+      first
+        ? `Open ${first.name}’s chat. Try “${question}” This step needs both reviews to pass.`
+        : "Add a profile first. Use fictional details for your first test.",
+      first ? householdUrl(first) : "#profiles",
+    ] as const;
+  };
   const steps = [
     [
       Boolean(settings.confirmed_at),
@@ -61,20 +88,7 @@ export async function SetupGuide({
       "Set up a separate sign-in, choose memory and check parental controls before sharing the login.",
       first ? householdAdminUrl("controls", first.id) : "#profiles",
     ],
-    [
-      Boolean(reviewed),
-      reviewed ? "Reviewed reply saved" : demo ? "Try the offline example" : "Try a question",
-      reviewed
-        ? "Both the question and final reply passed " +
-          (demo ? "simulated " : "") +
-          "review in " +
-          reviewed.name +
-          "’s chat."
-        : first
-          ? "Open " + first.name + "’s chat. Try “" + question + "” This step needs both reviews to pass."
-          : "Add a profile first. Use fictional details for your first test.",
-      reviewed ? householdUrl(reviewed) : first ? householdUrl(first) : "#profiles",
-    ],
+    firstReply(),
   ] as const;
   return (
     <SettingsSection id="setup" title="Getting started" icon={<Waypoints />}>

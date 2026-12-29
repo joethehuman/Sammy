@@ -1,9 +1,50 @@
 # Reproduce dependency notices
 
-Run from the repository root with Python 3.9+, Node 22, pnpm 11.25.0 and
-curl. The Python checks use the standard library. They read files without
-importing application dependencies or running package lifecycle scripts.
-The separate artwork checks use the installed Node dependencies.
+Run from the repository root. The source check uses Python 3.9+ and curl.
+The production inventory also needs Node 22 and pnpm 11.25.0. The Python
+checks use the standard library. They read files without importing application
+dependencies or running package lifecycle scripts. The separate artwork checks
+use installed Node dependencies.
+
+## Check a source archive
+
+To test the committed source without installing the app, create a temporary
+directory outside the checkout. Replace the archive path with the release
+file when checking a specific distribution.
+
+```sh
+review=$(mktemp -d)
+git archive --format=tar --output="$review/source.tar" HEAD
+python3 scripts/notices/provenance.py --cache "$review/evidence" --fetch --inspect "$review/source.tar"
+```
+
+The first run downloads about 72 MiB of [public inputs](../../docs/development/dependencies.evidence.csv)
+to the external cache. It checks every SHA-256 pin, compares five npm archives
+with the SHA-512 values in `pnpm-lock.yaml` and confirms their [installed
+manifest hashes](../../docs/development/dependencies.declarations.csv).
+The English model comparison reads the upstream templates as data and
+converts the pinned network in memory. It never runs a generator or writes a model.
+
+Repeat the command without `--fetch` to work offline. A missing or modified
+input fails the check. Omit `--inspect` to verify only the five source
+comparisons. Keep the cache separate from the notice export and source tree.
+
+### Check an installed build
+
+Pass an unpacked build directory or a local archive to `--inspect`. Use
+trusted inputs only. The [inspector](artifact.py) reads regular files, including
+nested `.tar`, `.tar.gz`, `.tgz` and `.zip` members. It skips links. It reports
+matches and exits with a nonzero status when it finds any of the following.
+
+- A nonempty file from the four [declaration-only packages](../../docs/development/dependencies.md#packages-with-declarations-but-no-standalone-license-text)
+  or either uncompressed English model, even under a different filename.
+- The `client-only` diagnostic, the `dfa` runtime or the Brotli stream classes
+  in JavaScript or HTML. It normalizes whitespace and checks the code embedded
+  in PDFKit’s standalone browser bundle.
+
+Inspect each match. A manifest alone can trigger a match. Rewritten or
+minified code, other archive formats and files behind links can escape detection.
+Check the full artifact, its build inputs and applicable notices separately.
 
 ## Check the package inventory
 
@@ -26,7 +67,9 @@ review=$(mktemp -d)
 python3 scripts/notices/inventory.py --fetch --upstream --export "$review/notices"
 ```
 
-Use a new directory outside the repository. The export includes the inventory
+Use a new directory outside the repository. The export’s README identifies the
+packages without a matching license text and links to available declarations,
+component notices and source headers. The export includes the inventory
 CSVs, npm and wheel notices under `npm/` and `pypi/`, and five public
 `package.json` files under `declarations/`. Declarations document what a
 publisher supplied. They stay separate from the license texts and counts.
@@ -42,51 +85,26 @@ The `source_evidence` column records how the extra files relate to each package.
 | --- | --- |
 | `release`, `same-version` | A matching project release or a later text for the same implementation and version |
 | `maintainer` | The project maintainer explicitly identified this notice for the installed release |
-| `source`, `branch` | The corresponding source repository or release branch, with limitations in the [review notes](../../docs/development/dependencies.md) |
+| `source`, `branch` | The corresponding source repository or release branch, with limitations in the [attribution guide](../../docs/development/dependencies.md) |
 | `builder`, `component`, `data`, `terms` | Build tools, components, data sources or a referenced license text |
-
-## Verify the five source comparisons
-
-Use the `review` directory from the export above or create one with `review=$(mktemp -d)`.
-
-```sh
-python3 scripts/notices/provenance.py --cache "$review/evidence" --fetch
-python3 scripts/notices/provenance.py --cache "$review/evidence"
-```
-
-The first run downloads missing [public inputs](../../docs/development/dependencies.evidence.csv)
-to the external cache, about 72 MiB. It checks every SHA-256 pin and compares
-five npm archives to the SHA-512 values in `pnpm-lock.yaml` and the five
-[installed manifest hashes](../../docs/development/dependencies.declarations.csv).
-The second run performs the same comparisons **offline**. A missing or
-modified input fails the check. The evidence cache contains source archives
-and models. Keep it outside the notice export and the source tree.
-
-The English model comparison converts the specific pinned network in memory.
-It reads the upstream template literals as data. It never launches a package
-generator, compiles a library, runs OCR or writes an output model.
-The [review notes](../../docs/development/dependencies.md) describe the
-comparisons and open attribution questions.
 
 ## Compare an inventory offline
 
-Replace `--fetch` with `--inputs DIRECTORY`. Supply `darwin-arm64/`,
-`linux-x64/` and `linux-arm64/` within that directory, each a fresh
-`pnpm install --prod --frozen-lockfile --ignore-scripts` using the
-corresponding `--os` and `--cpu`, plus `--libc glibc` for Linux. Each must
-have the identical package manifest, lockfile and workspace YAML. Supply
-five wheel archives under `wheels/` with their original filenames. With
-`--upstream` supply the `upstream/` directory from a verified export. Set
-`inputs` to this prepared directory. The comparison below uses the earlier
-`review` directory containing the network-assisted export.
+Use `--save-inputs` on the first run to keep all three installs, the wheels
+and the supplemental texts in a new directory outside the repository.
+Allow several gigabytes for package files and caches. The second command
+using `--inputs` works offline.
 
 ```sh
-python3 scripts/notices/inventory.py --inputs "$inputs" --upstream --export "$review/offline"
+review=$(mktemp -d)
+python3 scripts/notices/inventory.py --fetch --upstream --save-inputs "$review/inputs" --export "$review/notices"
+python3 scripts/notices/inventory.py --inputs "$review/inputs" --upstream --export "$review/offline"
 diff -qr "$review/notices" "$review/offline"
 ```
 
-Use trusted prepared directories. The collector compares manifests and
-hashes the wheels and selected notices. It does not reinstall supplied
+Keep the inputs separate from any files you distribute. Use trusted prepared
+directories. The collector compares manifests and hashes the wheels and
+selected notices. It does not reinstall supplied
 packages. The separate evidence check above can run on a machine without
 the production installation directories.
 
@@ -107,4 +125,4 @@ under `docs/development/`. Maintain `dependencies.sources.csv` and
 `dependencies.evidence.csv` separately. Locate the corresponding release,
 review the original notices and update version patterns, digests and
 source comparisons. A changed archive hash warrants inspecting the actual
-files before accepting it. Update the review notes and credits as needed.
+files before accepting it. Update the attribution guide and credits as needed.

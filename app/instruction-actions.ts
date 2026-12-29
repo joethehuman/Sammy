@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { householdActor } from "../lib/household";
@@ -15,8 +15,10 @@ async function owner() {
 
 export async function saveGuidance(profile: string | null, form: FormData) {
   const error = await saveInstructions(await owner(), profile, form);
-  if (error) return error;
-  refresh();
+  // Include the current version even after a conflict so the owner can
+  // compare both copies without leaving the editor or losing the draft.
+  revalidatePath("/account/household", "layout");
+  return error;
 }
 
 export async function olderGuidance(profile: string | null, cursor: string) {

@@ -9,6 +9,8 @@ pnpm run check:offline --list
 
 The [offline index](../../scripts/test-index.mjs) prints subjects and their files. It fails if a test is missing, unlisted or listed twice. Choose one or more subjects, for example `pnpm run check:offline household prompts`. The runner uses a clean child environment and rejects unmocked fetch requests. The runner does not sandbox untrusted code. Run unfamiliar changes in a disposable environment without secrets.
 
+For owner controls, sign-in or chat changes, run the [browser check](browser.md#repeatable-browser-check) for the relevant engine. It uses the production web build with fictional data on loopback.
+
 ## Match the change
 
 | What changed | `pnpm run check:offline` subjects | `pnpm run check:database` flags or other checks |

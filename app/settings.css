@@ -16,7 +16,10 @@
   padding-top: 16px;
 }
 .settings-layout {
-  --jump-offset: calc(var(--banner-offset, var(--workspace-top, 0px)) + var(--selector-offset, 68px) + 14px);
+  --jump-offset: calc(
+    var(--demo-height, 0px) + var(--banner-offset, var(--workspace-top, 0px)) + var(--selector-offset, 68px) +
+      14px
+  );
 }
 .settings-content {
   min-width: 0;
@@ -613,6 +616,9 @@ form.model-settings,
 .model-choice [data-slot="native-select"] {
   position: absolute;
   inset: 0;
+  /* WebKit counts the widest invisible option towards page width. Keep the
+     focus ring on the visible sibling outside this clipping region. */
+  overflow: clip;
 }
 .model-choice [data-slot="native-select"] select {
   opacity: 0;
@@ -1041,11 +1047,22 @@ form.model-settings,
   font-variant-numeric: tabular-nums;
 }
 .guidance-controls,
+.guidance-heading,
 .guidance-buttons {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
   align-items: center;
+}
+.guidance-heading {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.guidance-body mark {
+  color: var(--ink);
+  background: #fff1b9;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 .guidance-controls > .settings-footer {
   flex: auto;
@@ -1107,6 +1124,7 @@ form.model-settings,
   margin: 8px 0;
 }
 .guidance-body pre {
+  position: relative;
   max-height: min(50svh, 30rem);
   overflow: auto;
   font-size: 0.83rem;
@@ -1164,9 +1182,24 @@ form.model-settings,
   color: var(--quiet);
 }
 .access-choice {
+  display: grid;
+  gap: 8px;
   min-width: 0;
 }
+.access-choice small {
+  display: block;
+  max-width: 66ch;
+  margin-top: 2px;
+}
+.access-choice small strong {
+  color: var(--ink);
+}
 @container (min-width: 580px) {
+  .access-choice {
+    grid-template-columns: minmax(0, 1fr) 12rem;
+    align-items: start;
+    gap: 24px;
+  }
   .connection-list > li {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }

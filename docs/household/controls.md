@@ -1,6 +1,6 @@
 # Set parental controls
 
-**Start with one fictional member.** Sign in as the owner and open **Household → Overview → Getting started**. Write down who can read a conversation, what leaves the server and how members can ask for help. Share that explanation before giving anyone a login.
+**Start with one fictional member.** Sign in as the owner and open **Household → Overview → Getting started**. Write down who can read a conversation, what leaves the server and how members can ask for help. Share that explanation before giving anyone a login. [Try the controls with two fictional profiles](walkthrough.md#give-river-and-sky-different-rules) first.
 
 ## Add someone
 
@@ -15,16 +15,16 @@ Household owners can open a profile, read messages and saved work, change creden
 
 ## Change one person’s rules
 
-Open **Parental controls**, select the profile and check the name on **Rules for …**. Set quiet hours, choose memory and adjust switches. Choose **Save rules for …**. A separate **Personal instructions** section changes how Sammy responds. [Instructions](sammy.md) cannot grant a tool, enforce a bedtime or guarantee what the model will say. [Reply review](reviews.md) has its own household-wide history setting.
+Open **Parental controls**, select the profile and check the name on **Rules for …**. Set quiet hours, choose memory and set each tool to **Follow household** or **Keep off**. Choose **Save rules for …**. A separate **Personal instructions** section changes how Sammy responds. [Instructions](sammy.md) cannot grant a tool, enforce a bedtime or guarantee what the model will say. [Reply review](reviews.md) has its own household-wide history setting.
 
-| What the switch says | What to do |
+| Access shown beside the choice | What to do |
 | --- | --- |
-| **Off for this profile** | The profile has its own restriction. Switch it on to follow household choices again. |
-| **Off for everyone** | The household has disabled the tool. You can still turn it off for just this profile to keep it disabled later. |
+| **Off for this profile** | The profile has its own restriction. Choose **Follow household** to remove the restriction. |
+| **Off for everyone** | The household has disabled the tool. Choose **Keep off** to block it for this profile even if the household enables it later. |
 | **Setup required** | The household and profile allow it. Look in **Connections** for a missing service or operator setting. |
-| **Inherited** | The profile follows the enabled household setting. A connected account, browser consent, specific request approval or additional service may still be needed. |
+| **Allowed now** | The profile follows the enabled household setting. A connected account, browser consent, specific request approval or additional service may still be needed. |
 
-**Try a split rule.** While browsing is off for everyone, turn it off for River and leave Sky following the household. Save each profile. In a separately configured installation, allow browsing for the household and return to each profile. River should still be off. Sky should inherit browsing. Check the status without sending a search. Turn browsing off for everyone again if this was just a test. The offline demo keeps external services unavailable.
+**Try a split rule.** While browsing is off for everyone, choose **Keep off** for River and **Follow household** for Sky. Save each profile. In a separately configured installation, allow browsing for the household and return to each profile. River should still be off. Sky should inherit browsing. Check the status without sending a search. Turn browsing off for everyone again if this was just a test. The offline demo keeps external services unavailable.
 
 If another tab saved first, reload and review the current rules. Revoking access can cancel work, disconnect a call or require a fresh question. Checks happen at several points as work proceeds. A request already sent, a file already downloaded or words already heard cannot be taken back. Costs may already have accrued.
 

@@ -14,10 +14,11 @@ import { QuietHours } from "./quiet-hours";
 export async function ChatContent({
   profile,
   userId,
+  admin,
   selected,
   noticeCode,
   explore,
-}: Pick<MemberProps, "profile" | "userId"> & { selected?: string; noticeCode?: string; explore?: string }) {
+}: MemberProps & { selected?: string; noticeCode?: string; explore?: string }) {
   const db = scopedDb(profile.id, userId);
   const [current, quietResult] = await Promise.all([
     !selected || uuid.test(selected) ? readThread(db, profile.id, selected, displayOnly) : undefined,
@@ -39,6 +40,7 @@ export async function ChatContent({
       />
       <FilePreviewScope key={[userId, profile.id, current?.id].join("/")}>
         <ConversationPanel
+          admin={admin}
           profile={profile}
           userId={userId}
           selected={selected}

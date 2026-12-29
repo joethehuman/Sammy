@@ -13,16 +13,25 @@ export const validPassword = (password: string) => password.length >= 12 && pass
 export const profileDetailsVersion =
   "md5(ROW(p.preferred_name,p.gender_or_pronouns,p.birthday,p.age_band,p.identity_revision)::text)";
 
+// Owner forms need a revision even when just the password changes. Compare
+// row identities and modification times without reading password material.
+const loginVersion = `md5(ROW(u.id,u.username,a.id,
+  extract(epoch FROM u."updatedAt"),extract(epoch FROM a."updatedAt"))::text)`;
+
 export async function profileSettings(profileId: string, userId: string) {
   const result = await scopedDb(profileId, userId).query<
-    ProfileDetails & { version: string; username: string | null }
+    ProfileDetails & { version: string; username: string | null; loginVersion: string | null }
   >(
     `SELECT ${profileDetailsColumns}, ${profileDetailsVersion} AS version,
-       CASE WHEN public.sammy_admin_of(p.household_id) THEN (
-         SELECT u.username FROM memberships m JOIN "user" u ON u.id=m.user_id
-         WHERE m.profile_id=p.id AND m.role='member'
-       ) END AS username
-     FROM profiles p WHERE p.id=$1`,
+       member.username, member.version AS "loginVersion"
+     FROM profiles p LEFT JOIN LATERAL (
+       SELECT u.username, ${loginVersion} AS version
+       FROM memberships m JOIN "user" u ON u.id=m.user_id
+       JOIN account a ON a."userId"=u.id AND a."providerId"='credential'
+       WHERE m.profile_id=p.id AND m.household_id=p.household_id AND m.role='member'
+         AND public.sammy_admin_of(p.household_id)
+     ) member ON true
+     WHERE p.id=$1`,
     [profileId],
   );
   if (!result.rowCount) throw new Error("Profile unavailable.");
@@ -62,17 +71,17 @@ export async function changeLogin(
   profileId: string,
   username: string,
   password: string,
-  expectedUsername: string,
+  expectedVersion: string,
 ) {
   if (actor.role !== "owner") return false;
-  const result = await client.query<{ id: string; username: string }>(
-    `SELECT u.id,u.username FROM memberships m JOIN "user" u ON u.id=m.user_id
+  const result = await client.query<{ id: string; version: string }>(
+    `SELECT u.id,${loginVersion} AS version FROM memberships m JOIN "user" u ON u.id=m.user_id
      JOIN account a ON a."userId"=u.id AND a."providerId"='credential'
      WHERE m.profile_id=$1 AND m.household_id=$2 AND m.role='member' FOR UPDATE OF a,u`,
     [profileId, actor.householdId],
   );
   const account = result.rows[0];
-  if ((account?.username ?? "") !== expectedUsername) return false;
+  if ((account?.version ?? "") !== expectedVersion) return false;
   if (!account) {
     if (!validPassword(password)) return false;
     const profile = await client.query("SELECT name FROM profiles WHERE id=$1", [profileId]);

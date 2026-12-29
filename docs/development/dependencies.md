@@ -2,8 +2,29 @@
 
 The [notices summary](../../THIRD_PARTY_NOTICES.md) identifies major credits.
 Use [the inventory collector](../../scripts/notices/README.md) to regenerate
-the tables after changing the lockfile, wheels, icons or artwork. Keep the
-tables and release-specific notice files together during review.
+the tables after changing the lockfile, wheels, icons or artwork.
+
+## Source archives and installed builds
+
+For a source release, keep the license files and credits that accompany the
+code, artwork and vendored archives. A lockfile entry identifies what pnpm
+will install. To look for copies of the four packages below, [check the
+archive itself](../../scripts/notices/README.md#check-a-source-archive).
+This also looks inside the two game tooling archives.
+
+For a build, inspect the delivered files, including browser chunks, server
+dependencies and container layers. A runtime import alone can miss code shipped
+in an unused entry point. The following examples come from the production install.
+
+| Package | Where to check |
+| --- | --- |
+| `client-only` | Next.js depends on `styled-jsx`, which imports this marker. Next.js also ships a copy under `next/dist/compiled/client-only/`. |
+| `dfa`, `brotli` | [PDF generation](../../lib/family-pdf.ts) uses PDFKit, which depends on Fontkit. Fontkit’s Node build imports `dfa` and uses Node’s built-in Brotli decoder. Its browser build imports both npm packages. PDFKit also ships both implementations inside `js/pdfkit.standalone.js`. |
+| `@tesseract.js-data/eng` | [PDF text recognition](../../lib/pdf-edit.ts) locates the package by its manifest and loads the integer model. An install of the entire package also carries its JavaScript wrapper and second model. |
+
+Use the [export instructions](../../scripts/notices/README.md#export-available-texts)
+to collect the original files. Match individual components and their terms
+to the artifact. The collector cannot establish permission to redistribute it.
 
 ## Platform coverage
 
@@ -75,8 +96,11 @@ the kind of match in `source_evidence` and leaves the package file count intact.
 The [release checks](../../scripts/notices/provenance.py) verify five npm
 archives against lockfile integrity values and installed manifest hashes.
 They cover the scroll bar above and the four entries here. The export
-includes the actual package declarations in `declarations/`. All four
-declare MIT. An author or publisher field alone does not identify a copyright holder.
+includes the actual package declarations in `declarations/` and lists
+these four separately in its README. All four declare MIT. The [SPDX MIT
+template](https://spdx.org/licenses/MIT.html) uses placeholders. An author
+or publisher field alone does not identify a copyright holder. Confirm the
+applicable notices before distributing these files or bundled copies.
 
 ### client-only 0.0.1
 
@@ -106,8 +130,10 @@ The [Makefile](https://github.com/foliojs/brotli.js/blob/2141e43e6daff96510b1f7c
 uses Emscripten, `compress.c` and the [Google Brotli submodule](https://github.com/foliojs/brotli.js/tree/2141e43e6daff96510b1f7c7270b10bf3b590ed9/vendor).
 The export preserves [the submodule license](https://github.com/google/brotli/blob/ccec9628e49208173c9a8829ff66d0d7f6ceff5f/LICENSE),
 seven Google decoder headers and their Apache 2.0 terms. The package names
-Devon Govett as author. See the [upstream notice discussion](https://github.com/foliojs/brotli.js/issues/66)
-for the JavaScript package.
+Devon Govett as author. A [maintainer’s comment](https://github.com/foliojs/fontkit/issues/452#issuecomment-7274070299)
+discusses MIT and Google’s Apache 2.0 headers for an earlier release.
+It supplies no copyright text for the 2.1.0 wrapper. See the
+[upstream notice discussion](https://github.com/foliojs/brotli.js/issues/66).
 
 ### @tesseract.js-data/eng 1.0.0
 
@@ -129,8 +155,11 @@ and [recognizer flags](https://github.com/tesseract-ocr/tesseract/blob/5.3.2/src
 The match establishes the resulting bytes. It does not identify which
 toolchain produced the original archive.
 
-The export includes the Apache 2.0 texts from both model repositories and the
-[Naptha source](https://github.com/naptha/tessdata/blob/806cd9adc8c6e8abc11c782db1818c990576bebc/LICENSE).
+The export includes the Apache 2.0 texts from both model repositories and
+[Naptha’s original license file](https://github.com/naptha/tessdata/blob/9c2fee3df42e6cdc19ebc1e4fb05a5bafa48dab0/LICENSE).
+A [Naptha maintainer](https://github.com/naptha/tessdata/issues/4#issuecomment-1686457658)
+added that file in the [next commit after integerization](https://github.com/naptha/tessdata/commit/9c2fee3df42e6cdc19ebc1e4fb05a5bafa48dab0)
+without changing the models. This identifies the repository text for those data files.
 The [generator](https://github.com/naptha/tessdata/blob/806cd9adc8c6e8abc11c782db1818c990576bebc/scripts/gen-pkg.js)
 names Balearica as author, credits Balearica and jeromewu as contributors,
 and declares MIT for the npm package. See the [discussion of the wrapper and data](https://github.com/naptha/tessdata/issues/8).

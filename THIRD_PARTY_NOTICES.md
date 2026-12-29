@@ -32,7 +32,7 @@ They do not grant permission to redistribute a build.
 The [media index](docs/development/dependencies.assets.csv) identifies the web
 icons, seven source avatars, seven generated expression sheets, PDF fonts and
 OCR asset. [Pixel checks](scripts/notices/check-icons.mjs) link all five
-icon sizes to the blue avatar. The [licensing page](LICENSE.md) distinguishes original materials from third-party terms.
+icon sizes to the blue avatar. See [Sammy’s software license](LICENSE) and [artwork and branding terms](BRANDING.md) for the original materials.
 
 ## Optional features
 

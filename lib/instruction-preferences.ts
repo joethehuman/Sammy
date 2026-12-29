@@ -27,14 +27,19 @@ export function cleanGuidance(input: unknown, limit: number, multiline = true) {
   return text;
 }
 
-export function withPreferences(stock: string, preferences?: Preferences | void) {
-  if (!preferences || !(preferences.shared || preferences.personal)) return stock;
+export function preferenceLine(preferences?: Preferences | void) {
+  if (!preferences || !(preferences.shared || preferences.personal)) return "";
   // One JSON line keeps owner content separate from schemas, system policy
   // and context. Every tool still enforces its own server-side permissions.
-  const styles = JSON.stringify({
+  return JSON.stringify({
     ...(preferences.shared && { household: preferences.shared }),
     ...(preferences.personal && { thisProfile: preferences.personal }),
   });
+}
+
+export function withPreferences(stock: string, preferences?: Preferences | void) {
+  const styles = preferenceLine(preferences);
+  if (!styles) return stock;
   return [
     stock,
     "Optional style and learning preferences from the household owner, in JSON. Use thisProfile for the more specific style.",

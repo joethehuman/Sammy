@@ -5,7 +5,7 @@ import { transaction } from "./db";
 import { setProfileScope } from "./db-scope";
 import { familyToolsAvailable, sammyDecisionInstructions, sammyPersonality } from "./family-context";
 import { uuid, type HouseholdActor } from "./household";
-import { cleanGuidance, guidanceLimit } from "./instruction-preferences";
+import { cleanGuidance, guidanceLimit, preferenceLine } from "./instruction-preferences";
 import { projectInstructions } from "./managed-project";
 import { primaryInput, type PrimaryRequest } from "./managed-primary-context";
 import { ownerSettings } from "./household-settings";
@@ -14,7 +14,13 @@ import { activePreferences } from "./owner-instructions";
 
 export const surfaces = ["chat", "note", "live", "delegation", "project"] as const;
 export type Surface = (typeof surfaces)[number];
-export type Preview = { system: string; tools: string[]; enabled: boolean; example: string };
+export type Preview = {
+  system: string;
+  guidance?: { start: number; end: number };
+  tools: string[];
+  enabled: boolean;
+  example: string;
+};
 
 const sampleId = "00000000-0000-4000-8000-000000000000";
 const memberProfile = { name: "River" };
@@ -82,6 +88,13 @@ export async function previewInstructions(
     const tools = [...Object.keys(chatTools), ...(capabilities.project ? ["project"] : [])];
     const enabled = voice ? Boolean(settings.allow_devices) : services.chat.ready;
     const example = "River asks “" + question + "”";
+    function preview(system: string): Preview {
+      // Mark only the exact owner line present in the built instructions.
+      const line = preferenceLine(preferences);
+      const index = line ? system.indexOf("\n" + line + "\n") : -1;
+      const guidance = index < 0 ? undefined : { start: index + 1, end: index + 1 + line.length };
+      return { system, guidance, tools, enabled, example };
+    }
     if (surface === "live") {
       const { session } = liveStartup(
         await sammyPersonality(preferences),
@@ -89,7 +102,7 @@ export async function previewInstructions(
         "balanced",
         100,
       );
-      return { system: session.instructions, tools, enabled, example };
+      return preview(session.instructions);
     }
     const request: PrimaryRequest = {
       finishResearch: false,
@@ -124,6 +137,6 @@ export async function previewInstructions(
     );
     if (capabilities.workspace) tools.push("workspace");
     if (game) tools.push(...game.deviceActions);
-    return { system: [input.instructions, input.contract].join("\n"), tools, enabled, example };
+    return preview([input.instructions, input.contract].join("\n"));
   });
 }

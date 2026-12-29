@@ -12,6 +12,7 @@ import type { HouseholdProfile } from "./household-panels";
 
 export async function ConversationPanel({
   userId,
+  admin,
   profile,
   current,
   selected,
@@ -21,6 +22,7 @@ export async function ConversationPanel({
   initialDraft,
 }: {
   userId: string;
+  admin: boolean;
   profile: HouseholdProfile;
   current: Awaited<ReturnType<typeof readThread>>;
   selected?: string;
@@ -68,6 +70,7 @@ export async function ConversationPanel({
         initialDraft,
         quiet,
         chatReady: profile.chat_ready,
+        admin,
         resumes,
         autoFocus: Boolean(current && !current.is_main && !current.archived && !recent?.items.length),
         filesEnabled: profile.allow_workspace,

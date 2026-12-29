@@ -2434,6 +2434,7 @@ time,
   min-width: 0;
 }
 .explore-card-trigger {
+  position: relative;
   display: grid;
   overflow-wrap: anywhere;
   align-content: start;
@@ -2461,9 +2462,26 @@ time,
   color: var(--sea);
 }
 .explore-card-title {
+  text-align: start;
+  border-radius: inherit;
   font-weight: 680;
   line-height: 1.35;
   letter-spacing: -0.015em;
+}
+/* Keep the full card clickable while exposing the short title as the
+   button name and the supporting text as its accessible description. */
+.explore-card-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.explore-card-title:focus-visible {
+  outline: none;
+}
+.explore-card-title:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 .explore-card-copy {
   color: var(--quiet);
@@ -4176,6 +4194,9 @@ time,
   color: #183b42;
   font-weight: 750;
 }
+.member-picture[data-initial]::before {
+  content: attr(data-initial);
+}
 .member-picture img {
   display: block;
   width: 100%;
@@ -4413,6 +4434,10 @@ time,
 .about-copy section {
   display: grid;
   gap: 12px;
+}
+.operator-contact {
+  overflow-wrap: anywhere;
+  scroll-margin-top: calc(var(--demo-height, 0px) + 16px);
 }
 .about-copy section {
   margin-top: 16px;

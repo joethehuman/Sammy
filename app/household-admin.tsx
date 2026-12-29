@@ -199,7 +199,7 @@ function HouseholdOverview({
                 </div>
                 <div className="household-profile-actions">
                   <Button asChild variant="link" size="sm">
-                    <Link href={householdUrl(profile)} aria-label={`Open ${profile.name}’s chat`}>
+                    <Link href={householdUrl(profile)} aria-label={`Open chat for ${profile.name}`}>
                       Open chat
                     </Link>
                   </Button>
@@ -319,7 +319,7 @@ async function GuidancePanel({
       icon={<Sparkles />}
     >
       <InstructionEditor
-        key={String(profile) + "/" + (history.versions[0]?.revision ?? 0)}
+        key={profile ?? "household"}
         name={selected?.name}
         profile={profile}
         history={history}

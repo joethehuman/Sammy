@@ -7,7 +7,7 @@ Sammy supports one household per installation. These changes require a new datab
 ### Household
 
 - Add a first-run checklist, owner-only setup, help contact and household time zone. Membership uses separate sign-ins. Profiles can have an optional age band or birthday.
-- Let owners preview instructions for five surfaces, add household and personal preferences, compare revisions and restore an earlier version.
+- Let owners download example instructions, preview five surfaces, add household and personal preferences, compare revisions and restore an earlier version.
 - Give each profile independent restrictions within eight household permissions. Preserve restrictions across permission changes and handle overnight and daylight-saving boundaries.
 - Offer Off, On request and Automatic memory. Pause older or edited facts for review after a profile change. Separate memory from conversation history.
 - Make review retention configurable. Handheld notes wait for release before sending audio to transcription unless both operator and owner enable streaming. Explain what can be shown before a review ends.

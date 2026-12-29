@@ -85,6 +85,14 @@ export function SettingsForm({
         if (keepValues.current) {
           event.preventDefault();
           event.stopPropagation();
+          return;
+        }
+        // A native reset can put a controlled select back on its first option
+        // while React keeps the saved value. A repeat save would then submit
+        // the wrong age range, memory mode or retention period.
+        for (const select of event.currentTarget.querySelectorAll("select")) {
+          const selected = new Set(select.selectedOptions);
+          for (const option of select.options) option.defaultSelected = selected.has(option);
         }
       }}
     >

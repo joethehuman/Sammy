@@ -17,6 +17,8 @@ import subprocess
 import tarfile
 from urllib.parse import urlsplit
 
+from artifact import inspect_artifact
+
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/development"
 HOSTS = {"codeload.github.com", "raw.githubusercontent.com", "registry.npmjs.org"}
@@ -209,6 +211,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True, help="External directory with the pinned public inputs")
     parser.add_argument("--fetch", action="store_true", help="Fetch missing pins into the external cache")
+    parser.add_argument("--inspect", type=Path, help="Look for targeted copies in a directory, tar or ZIP archive")
     args = parser.parse_args()
     data = load_inputs(args.cache, args.fetch)
     packages = check_releases(data)
@@ -220,6 +223,8 @@ def main():
     check_dfa(packages["dfa"], data)
     check_brotli(packages["brotli"], data)
     check_english(packages["@tesseract.js-data/eng"], data)
+    if args.inspect:
+        inspect_artifact(args.inspect, packages)
 
 
 if __name__ == "__main__":

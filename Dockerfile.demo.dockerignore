@@ -6,6 +6,9 @@
 !server/**
 !public/**
 !db/*.sql
+!LICENSE
+!BRANDING.md
+!THIRD_PARTY_NOTICES.md
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml

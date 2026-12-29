@@ -105,6 +105,15 @@ try {
     assert.ok(!preview.system.includes(personal));
     assert.equal(preview.system.includes(JSON.stringify(sample)), surface !== "project");
     assert.equal(preview.system.includes(shared), surface !== "project");
+    if (surface === "project") assert.equal(preview.guidance, undefined);
+    else {
+      assert.ok(preview.guidance);
+      const { start, end } = preview.guidance;
+      assert.deepEqual(JSON.parse(preview.system.slice(start, end)), {
+        household: shared,
+        thisProfile: sample,
+      });
+    }
     assert.equal(await previewInstructions(child, a.profile, sample, surface), undefined);
     assert.equal(await previewInstructions(other, a.profile, sample, surface), undefined);
   }

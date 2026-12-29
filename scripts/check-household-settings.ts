@@ -14,7 +14,8 @@ import { scopedDb, setDeviceScope } from "../lib/db-scope";
 import { transaction } from "../lib/db";
 import { familyToolsAvailable, liveTurn } from "../lib/family-context";
 import { applyFamilyDecision } from "../lib/family-broker";
-import type { HouseholdActor } from "../lib/household";
+import { lockProfile, type HouseholdActor } from "../lib/household";
+import { changeLogin, profileSettings } from "../lib/profile-account";
 import { features, type Feature, type MemoryMode } from "../lib/household-access";
 import { changeSettings, conflictNotice, profileRules, readOwnerSettings } from "../lib/household-settings";
 import { sendBrowserTurn } from "../lib/send-browser-turn";
@@ -221,6 +222,13 @@ try {
   const noDevice = await ruleForm([], "manual");
   noDevice.set("streamNotes", "on");
   assert.ok(await changeSettings(actor, "rules", noDevice), "profile must permit devices");
+  noDevice.set("permit_devices", "off");
+  assert.ok(await changeSettings(actor, "rules", noDevice), "an explicit restriction still blocks streaming");
+  const ambiguous = await ruleForm(all, "off");
+  ambiguous.append("permit_web", "off");
+  assert.match((await changeSettings(actor, "rules", ambiguous)) ?? "", /Follow household/);
+  ambiguous.set("permit_web", "maybe");
+  assert.match((await changeSettings(actor, "rules", ambiguous)) ?? "", /Follow household/);
   assert.equal(await changeSettings(actor, "rules", optIn), undefined);
   assert.equal((await current(sky.profile)).stream_notes, true);
   assert.equal((await current(river.profile)).stream_notes, false);
@@ -256,6 +264,7 @@ try {
     ageBand: "8–12",
     requestId: randomUUID(),
     permit_weather: "on",
+    permit_google: "off",
     quiet: "on",
     start: "21:05",
     end: "07:05",
@@ -278,6 +287,27 @@ try {
   assert.ok(created.memory_enabled && !created.allow_auto_memory);
   for (const id of features) assert.equal(created["allow_" + id], id === "weather");
   assert.equal((await owner.query("SELECT FROM memberships WHERE profile_id=$1", [first.id])).rowCount, 1);
+  // Two owner tabs can have the same username even after a password reset.
+  const memberId = first.id;
+  const initialLogin = await profileSettings(memberId, actor.userId);
+  assert.equal(initialLogin.username, username);
+  assert.ok(initialLogin.loginVersion);
+  const ownSettings = await profileSettings(sky.profile, sky.user);
+  assert.equal(ownSettings.loginVersion, null);
+  assert.equal(ownSettings.username, null);
+  const reset = (revision: string) =>
+    transaction(async (client) => {
+      await lockProfile(client, actor.userId, memberId);
+      return changeLogin(client, actor, memberId, username, randomUUID(), revision);
+    });
+  const attempts = await Promise.all([reset(initialLogin.loginVersion), reset(initialLogin.loginVersion)]);
+  assert.equal(attempts.filter(Boolean).length, 1, "only one concurrent password reset succeeds");
+  const replacement = await profileSettings(memberId, actor.userId);
+  assert.equal(replacement.username, initialLogin.username);
+  assert.ok(replacement.loginVersion && replacement.loginVersion !== initialLogin.loginVersion);
+  assert.equal(await reset(initialLogin.loginVersion), false);
+  assert.equal(await reset(replacement.loginVersion), true);
+
   addProfile.set("requestId", randomUUID());
   addProfile.set("name", "Different");
   await assert.rejects(provisionProfile(actor, addProfile), { code: "23505" });

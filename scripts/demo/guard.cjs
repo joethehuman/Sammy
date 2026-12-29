@@ -1,6 +1,6 @@
 // Only preloaded by the disposable demo launcher. A provider key or a different
 // database must never be able to select this fixture on a real server.
-const { statSync } = require("node:fs");
+const { lstatSync } = require("node:fs");
 const { Socket } = require("node:net");
 const { basename, dirname, join } = require("node:path");
 
@@ -13,7 +13,7 @@ if (
   env.SAMMY_LOCAL_DEMO !== "1" ||
   !["build", "setup", "seed", "serve"].includes(phase) ||
   !/^sammy-demo-[A-Za-z0-9]{6}$/.test(basename(dir)) ||
-  statSync(dir).mode & 0o077 ||
+  lstatSync(dir).mode & 0o077 ||
   process.cwd() !== join(dir, "web") ||
   env.HOME !== dir ||
   env.OPENAI_API_KEY ||
@@ -25,7 +25,9 @@ if (
       env.PGDATABASE !== "sammy_demo" ||
       env.PGUSER !== (phase === "setup" ? "demo_owner" : "demo_web") ||
       env.BETTER_AUTH_URL !== `http://127.0.0.1:${env.PORT}` ||
-      !statSync(socket).isSocket()))
+      // Require the socket itself. With ordinary numeric socket stats in
+      // this preload, Node 22.13 can lose pnpm symlinks during ESM imports.
+      !lstatSync(socket, { bigint: true }).isSocket()))
 ) {
   throw new Error("Use pnpm demo to create a disposable household.");
 }

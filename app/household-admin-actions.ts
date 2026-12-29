@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh, revalidatePath } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { householdAdminUrl, replyReviewUrl } from "../lib/household-admin-url";
 import { workspaceNotice } from "../lib/workspace-notices";
@@ -47,7 +47,9 @@ export async function changeOwnerPassword(form: FormData) {
 async function saveSection(section: Parameters<typeof changeSettings>[1], form: FormData) {
   const error = await changeSettings(await admin(), section, form);
   if (error) return error;
-  refresh();
+  // Every owner section can be reached through the same optional catch-all route.
+  // Invalidate its layout so a client-side navigation keeps the saved revision.
+  revalidatePath("/account/household", "layout");
 }
 
 export async function saveProfileRules(form: FormData) {

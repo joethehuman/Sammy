@@ -7,7 +7,9 @@ import { workspaceNotice } from "../lib/workspace-notices";
 import { historyChanged } from "./use-history-freshness";
 
 import { ArrowUp, BookOpen, Laugh, MoonStar, Paperclip, Sparkles, Square } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { householdAdminUrl } from "../lib/household-admin-url";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
@@ -46,6 +48,7 @@ export function Composer({
   steersReply,
   quiet,
   chatReady,
+  admin,
   resumes,
   autoFocus,
   initialDraft,
@@ -72,6 +75,7 @@ export function Composer({
   steersReply?: string;
   quiet: boolean;
   chatReady: boolean;
+  admin: boolean;
   resumes?: string;
   autoFocus?: boolean;
   initialDraft?: string;
@@ -392,7 +396,17 @@ export function Composer({
         <div className="composer quiet-hours" role="status">
           <div>
             <strong>Chat needs setup</strong>
-            <p>{workspaceNotice("chat-setup")}</p>
+            {admin ? (
+              <p>
+                Open{" "}
+                <Link className="text-link" href={householdAdminUrl("connections")}>
+                  Connections
+                </Link>{" "}
+                to set up chat and family review.
+              </p>
+            ) : (
+              <p>{workspaceNotice("chat-setup")}</p>
+            )}
           </div>
         </div>
       ) : (

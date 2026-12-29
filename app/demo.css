@@ -5,12 +5,30 @@ body[data-demo] {
 .demo-banner {
   position: fixed;
   inset: 0 0 auto;
-  z-index: 100;
+  z-index: 20;
   color: #fff;
   background: #734100;
   text-align: center;
   font-size: 0.8rem;
   line-height: var(--demo-height);
+}
+/* Fixed dialogs can cover the demo notice. Page navigation and named
+   sections must stay below it when the document scrolls. Chat and Saved
+   instead scroll inside their own height-limited workspace. */
+body[data-demo]
+  :is(.login-shell, .unavailable, .profile-workspace:not([data-chat="true"], [data-view="saved"])) {
+  min-height: calc(100dvh - var(--demo-height));
+}
+body[data-demo] .household-workspace .app-header,
+body[data-demo] .profile-workspace:not([data-chat="true"], [data-view="saved"]) .admin-profile-banner {
+  top: var(--demo-height);
+}
+body[data-demo] .settings-navigation.member-navigation {
+  top: calc(var(--demo-height) + var(--banner-offset, var(--workspace-top, 0px)));
+}
+body[data-demo] .profile-workspace:not([data-chat="true"], [data-view="saved"]) .workspace-sidebar {
+  top: calc(var(--demo-height) + var(--workspace-top, 0px));
+  height: calc(100dvh - var(--demo-height) - var(--workspace-top, 0px));
 }
 body[data-demo] .profile-workspace[data-chat="true"] {
   height: calc(var(--chat-viewport-height, 100dvh) - var(--demo-height));

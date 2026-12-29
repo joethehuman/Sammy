@@ -163,6 +163,7 @@ function MemberContent({
   if (view === "chat")
     return (
       <ChatContent
+        admin={admin}
         profile={profile}
         userId={userId}
         selected={selected}

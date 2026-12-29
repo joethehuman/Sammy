@@ -171,14 +171,52 @@ def source_notices(entries, inputs, export, online):
         else:
             data = (inputs / "upstream" / path).read_bytes()
         require(sha256(data).hexdigest() == row["sha256"], f"Upstream mismatch for {path}")
-        if export:
-            file = export / "upstream" / path
+        for folder in (inputs if online else None, export):
+            if not folder:
+                continue
+            file = folder / "upstream" / path
             file.parent.mkdir(exist_ok=True, parents=True)
             file.write_bytes(data)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(verify, entries.items()))
     print(f"Verified {len(entries)} supplementary source texts.")
+
+
+def export_index(export, sources, gaps):
+    """Identify declaration-only packages in the export itself, including offline exports."""
+    lines = [
+        "# Dependency notices",
+        "",
+        "This inventory covers the production installs and wheels in [dependencies.csv](dependencies.csv).",
+        "Compare it with the files you ship, including embedded code, data and native libraries.",
+        "The inventory does not establish permission to redistribute a build.",
+        "",
+        "- The [package index](dependencies.notices.csv) lists original notices and selected source headers.",
+        "- [Supplemental texts](dependencies.sources.csv) " + (
+            "are included under `upstream/`." if sources
+            else "are omitted. Run the collector with `--upstream` to include them."
+        ),
+        "- [Manifest digests](dependencies.declarations.csv) identify the supplied package declarations.",
+        "",
+        "## Packages without a matched license text",
+        "",
+        "The manifests linked below record declared terms. Author and contributor fields alone",
+        "do not establish copyright ownership. Component notices identify their own materials.",
+        "The [SPDX MIT text](https://spdx.org/licenses/MIT.html) is a template with no package attribution.",
+        "Check the applicable notices before shipping copies. Look inside bundles such as",
+        "`pdfkit/js/pdfkit.standalone.js` and nested packages such as `next/dist/compiled/client-only/`.",
+        "",
+    ]
+    for package, license_id in sorted(gaps.items()):
+        lines.append(f"- [`{package}`](declarations/{package}/package.json) declares `{license_id}`.")
+        for path, row in sorted(sources.items()):
+            if any(fnmatchcase(package, pattern) for pattern in row["package_patterns"].split()):
+                lines.append(f"  - [{row['component']}](upstream/{path.as_posix()}) ({row['evidence']})")
+        for header in sorted((export / "npm" / package / "headers").rglob("*.txt")):
+            relative = header.relative_to(export).as_posix()
+            lines.append(f"  - [{header.stem}]({relative}) (source header)")
+    (export / "README.md").write_text("\n".join(lines) + "\n")
 
 
 def inventory(inputs, export, upstream, online):
@@ -280,15 +318,24 @@ def inventory(inputs, export, upstream, online):
     if export:
         (export / SOURCES.name).write_bytes(SOURCES.read_bytes())
         (export / EVIDENCE.name).write_bytes(EVIDENCE.read_bytes())
-    rows = []
+    rows, gaps = [], {}
     for (kind, name, version, relation, declared), targets in packages.items():
-        prefix = Path(kind) / (name + "@" + version)
+        identifier = name + "@" + version
+        prefix = Path(kind) / identifier
         files = [str(p.relative_to(prefix)) for p in texts if prefix in p.parents]
         direct = [f for f in files if "/" not in f or f.startswith("licenses/")]
+        evidence = index.get(identifier, set())
+        if not direct and not evidence.intersection({"release", "same-version", "maintainer"}):
+            require(identifier in declarations, f"Check missing license text and declaration for {identifier}")
+            gaps[identifier] = declared
         rows.append((kind, name, version, relation, " ".join(sorted(targets)), declared,
                      " | ".join(sorted(direct)) or "no standalone file", str(len(files)),
-                     " ".join(sorted(index.get(name + "@" + version, [])))))
+                     " ".join(sorted(evidence))))
+    if export:
+        export_index(export, entries if upstream else {}, gaps)
     print(f"Found {len(rows)} package versions, {len(texts)} notice paths and {len(art)} assets.")
+    if gaps:
+        print("No matching package license text for " + ", ".join(sorted(gaps)) + ".")
     return {
         "dependencies.csv": csv_bytes(
             ["registry", "package", "version", "role", "target", "declared_license", "notice",
@@ -309,18 +356,23 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--fetch", action="store_true", help="Install the lock and download pinned wheels")
     source.add_argument("--inputs", type=Path, help="Use prepared production install directories and wheels")
+    parser.add_argument("--save-inputs", type=Path,
+                        help="Keep fetched inputs in a new external directory for later offline checks")
     parser.add_argument("--upstream", action="store_true",
                         help="Verify and include additional texts pinned by dependencies.sources.csv")
     parser.add_argument("--write", action="store_true", help="Update generated CSVs in docs/development")
     parser.add_argument("--export", type=Path, help="Copy available notice texts to a new external directory")
     args = parser.parse_args()
+    if args.save_inputs and not args.fetch:
+        parser.error("--save-inputs requires --fetch")
+    for path in (args.save_inputs, args.export):
+        if path:
+            require(not path.resolve().is_relative_to(ROOT), "Choose a new directory outside the repository")
+            path.mkdir()
     with tempfile.TemporaryDirectory(prefix="sammy-notices-") as temp:
-        inputs = args.inputs or Path(temp)
+        inputs = args.inputs or args.save_inputs or Path(temp)
         if args.fetch:
             fetch(inputs)
-        if args.export:
-            require(not args.export.resolve().is_relative_to(ROOT), "Export outside the repository")
-            args.export.mkdir()
         changed = []
         for name, content in inventory(inputs, args.export, args.upstream, args.fetch).items():
             file = DOCS / name

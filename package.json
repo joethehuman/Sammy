@@ -1,6 +1,7 @@
 {
   "name": "sammy",
   "private": true,
+  "license": "Elastic-2.0",
   "version": "0.1.0",
   "type": "module",
   "engines": {
@@ -24,6 +25,7 @@
     "doctor": "node --env-file-if-exists=.env.local --import tsx scripts/doctor.ts",
     "demo": "node scripts/demo/index.mjs",
     "demo:check": "node scripts/demo/index.mjs --check",
+    "demo:browser": "node scripts/demo/index.mjs --browser",
     "check:database": "node --experimental-strip-types scripts/database/rehearse.ts",
     "check:docs": "node scripts/check-docs.mjs",
     "eval:character": "node --import ./scripts/fixtures/reject-unmocked-fetch.cjs --import tsx scripts/character/eval.ts",
@@ -71,6 +73,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/ws": "8.18.2",
+    "playwright": "1.63.0",
     "prettier": "3.8.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9",

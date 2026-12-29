@@ -44,7 +44,6 @@ export function ExploreCard({
   action: "handheld" | "unavailable" | { href: string; label: string };
   children?: ReactNode;
 }) {
-  const titleId = useId();
   const summaryId = useId();
   const statusId = useId();
   const status = action === "handheld" ? "On handheld" : action === "unavailable" ? "Unavailable" : undefined;
@@ -52,32 +51,29 @@ export function ExploreCard({
   return (
     <li className="explore-card">
       <Dialog>
-        <DialogTrigger asChild>
-          <Card asChild>
+        <Card className="explore-card-trigger">
+          <span className="explore-card-top">
+            {icon}
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </span>
+          <DialogTrigger asChild>
             <button
               type="button"
-              className="explore-card-trigger"
-              aria-labelledby={titleId}
+              className="explore-card-title"
               aria-describedby={status ? summaryId + " " + statusId : summaryId}
             >
-              <span className="explore-card-top">
-                {icon}
-                <ArrowUpRight size={17} aria-hidden="true" />
-              </span>
-              <span id={titleId} className="explore-card-title">
-                {title}
-              </span>
-              <span id={summaryId} className="explore-card-copy">
-                {summary}
-              </span>
-              {status && (
-                <span id={statusId} className="explore-card-status">
-                  {status}
-                </span>
-              )}
+              {title}
             </button>
-          </Card>
-        </DialogTrigger>
+          </DialogTrigger>
+          <span id={summaryId} className="explore-card-copy">
+            {summary}
+          </span>
+          {status && (
+            <span id={statusId} className="explore-card-status">
+              {status}
+            </span>
+          )}
+        </Card>
         <DialogContent className="explore-dialog">
           <div className="artifact-header explore-dialog-header">
             <DialogCloseButton className="explore-reader-close" />

@@ -193,7 +193,7 @@ export async function updateCredentials(form: FormData) {
   try {
     saved = await transaction(async (client) => {
       await lockProfile(client, actor.userId, profile);
-      return changeLogin(client, actor, profile, username, password, value(form, "expectedUsername"));
+      return changeLogin(client, actor, profile, username, password, value(form, "loginVersion"));
     });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "23505") {
@@ -201,7 +201,8 @@ export async function updateCredentials(form: FormData) {
     }
     throw error;
   }
-  if (!saved) return "Sign-in details have changed. Review the username and try again.";
+  if (!saved)
+    return "Sign-in details changed in another tab. Reload before setting a new username or password.";
   refresh();
 }
 

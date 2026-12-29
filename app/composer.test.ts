@@ -5,7 +5,7 @@ import { createElement, type ComponentProps, type ContextType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Composer } from "./composer";
 
-function controls(props: Partial<ComponentProps<typeof Composer>>) {
+function markup(props: Partial<ComponentProps<typeof Composer>>) {
   const composer = createElement(Composer, {
     profile: "profile",
     conversation: "thread",
@@ -18,6 +18,7 @@ function controls(props: Partial<ComponentProps<typeof Composer>>) {
     timeZone: "UTC",
     quiet: false,
     chatReady: true,
+    admin: false,
     waiting: false,
     onOpen() {},
     onSending() {},
@@ -25,12 +26,23 @@ function controls(props: Partial<ComponentProps<typeof Composer>>) {
     onRejected() {},
     ...props,
   });
-  return (
-    renderToStaticMarkup(
-      createElement(AppRouterContext.Provider, { value: {} as ContextType<typeof AppRouterContext> }, composer),
-    ).match(/<button[^>]+>/g) ?? []
+  return renderToStaticMarkup(
+    createElement(AppRouterContext.Provider, { value: {} as ContextType<typeof AppRouterContext> }, composer),
   );
 }
+
+function controls(props: Partial<ComponentProps<typeof Composer>>) {
+  return markup(props).match(/<button[^>]+>/g) ?? [];
+}
+
+test("an unconfigured chat directs only the owner to Connections", () => {
+  const owner = markup({ chatReady: false, admin: true });
+  const member = markup({ chatReady: false, admin: false });
+  assert.match(owner, /href="\/account\/household\/connections"/);
+  assert.doesNotMatch(owner, /Ask the household owner/);
+  assert.match(member, /Ask the household owner/);
+  assert.doesNotMatch(member, /href="\/account\/household/);
+});
 
 test("one Send or Stop for chat, project work, clarifications and interruptions", () => {
   for (const mainChat of [true, false]) {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
-import { ArrowDown, Check, FileText, History, RotateCcw, WandSparkles } from "lucide-react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { ArrowDown, Check, Download, FileText, History, RotateCcw, WandSparkles } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
@@ -18,6 +18,45 @@ const views: Array<[Surface, string]> = [
   ["delegation", "Delegated request"],
   ["project", "Project helper"],
 ];
+
+function FullInstructions({ system, guidance }: Preview) {
+  const line = useRef<HTMLElement>(null);
+  function showGuidance() {
+    const mark = line.current;
+    const prompt = mark?.parentElement;
+    if (!mark || !prompt) return;
+    // A long preference can fill several screens. Show its beginning and
+    // a little surrounding context, even when the full prompt is scrolled.
+    mark.focus({ preventScroll: true });
+    prompt.scrollTop = mark.offsetTop - 48;
+    prompt.scrollIntoView({ block: "center" });
+  }
+  return (
+    <>
+      <div className="guidance-heading">
+        <strong>Full system instructions</strong>
+        {guidance && (
+          <Button type="button" size="sm" variant="link" onClick={showGuidance}>
+            <ArrowDown aria-hidden /> Jump to guidance
+          </Button>
+        )}
+      </div>
+      <pre tabIndex={0} aria-label="Full system instructions">
+        {guidance ? (
+          <>
+            {system.slice(0, guidance.start)}
+            <mark tabIndex={-1} ref={line}>
+              {system.slice(guidance.start, guidance.end)}
+            </mark>
+            {system.slice(guidance.end)}
+          </>
+        ) : (
+          system
+        )}
+      </pre>
+    </>
+  );
+}
 
 function InstructionPreview({
   profile,
@@ -114,15 +153,90 @@ function InstructionPreview({
                 </p>
               </>
             )}
-            <pre tabIndex={0} aria-label="Full system instructions">
-              {details.system}
-            </pre>
+            <FullInstructions {...details} />
           </section>
         )}
       </div>
     </details>
   );
 }
+
+function VersionHistory({
+  profile,
+  history,
+  zone,
+  timestamp,
+  restore,
+}: {
+  profile: string | null;
+  history: InstructionPage;
+  zone: string;
+  timestamp: (when: Date) => string;
+  restore: (text: string, revision: number) => void;
+}) {
+  const [{ versions, before }, setHistory] = useState(history);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState(false);
+  const version = versions[0]?.revision ?? 0;
+  const active = versions[0]?.guidance ?? "";
+
+  function more() {
+    if (before === null || pending) return;
+    start(async () => {
+      try {
+        const older = await olderGuidance(profile, String(before));
+        setHistory({ versions: [...versions, ...older.versions], before: older.before });
+        setError(false);
+      } catch {
+        setError(true);
+      }
+    });
+  }
+
+  return (
+    <details className="guidance-disclosure">
+      <summary>
+        <History size={17} aria-hidden /> Version history {version ? "· Current v" + version : "· Default"}
+      </summary>
+      <div className="guidance-body">
+        <p>
+          Only owners see this history. Each save adds a version. Clearing the text keeps older versions
+          available to restore. Times use {zone}.
+        </p>
+        {versions.map((row) => (
+          <article key={row.revision}>
+            <strong>
+              v{row.revision} · {timestamp(row.createdAt)} · {row.author}
+            </strong>
+            {row.restoredFrom !== null && (
+              <p>{row.restoredFrom ? "Restored v" + row.restoredFrom : "Restored defaults"}</p>
+            )}
+            {row.explanation && <p>{row.explanation}</p>}
+            <p className="guidance-copy">{row.guidance || "No extra guidance."}</p>
+            {row.revision !== version && row.guidance !== active && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => restore(row.guidance, row.revision)}
+              >
+                Use v{row.revision} as draft
+              </Button>
+            )}
+          </article>
+        ))}
+        {before !== null && (
+          <Button type="button" variant="outline" disabled={pending} onClick={more}>
+            <ArrowDown aria-hidden /> Load older versions
+          </Button>
+        )}
+        {error && <p role="alert">Couldn’t load older versions. Please try again.</p>}
+      </div>
+    </details>
+  );
+}
+
+type Draft = { base: number; text: string; source: number | null; reason: string };
 
 export function InstructionEditor({
   profile,
@@ -140,46 +254,66 @@ export function InstructionEditor({
   const hint = useId();
   const editor = useRef<HTMLTextAreaElement>(null);
   const limit = guidanceLimit(profile !== null);
-  const [{ versions, before }, setHistory] = useState(history);
-  const [pending, start] = useTransition();
-  const [error, setError] = useState(false);
-  const latest = versions[0];
+  const latest = history.versions[0];
   const active = latest?.guidance ?? "";
   const version = latest?.revision ?? 0;
-  const [draft, setDraft] = useState(active);
-  const [source, restoring] = useState<number | null>(null);
-  const [reason, setReason] = useState("");
+
+  // Keep an edit and the revision it started from together. Saving a
+  // different form can refresh this page while the owner is still typing.
+  const [change, setChange] = useState<Draft | null>(null);
+  const submitted = useRef(false);
+  const versionLabel = useRef<HTMLParagraphElement>(null);
+  const comparison = useRef<HTMLParagraphElement>(null);
+  const draft = change?.text ?? active;
+  const source = change?.source ?? null;
   const dirty = draft.trim() !== active;
-  const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: zone });
+  const conflict = change !== null && change.base !== version;
+  useEffect(() => {
+    // A fresh version remounts the form. Return keyboard focus to the
+    // result only when this editor initiated the save.
+    if (!submitted.current) return;
+    submitted.current = false;
+    if (document.activeElement !== document.body) return;
+    const result = conflict ? comparison.current : versionLabel.current;
+    result?.focus({ preventScroll: true });
+    result?.scrollIntoView({ block: "center" });
+  }, [conflict, version]);
+
+  // Node and WebKit use different separators for a combined date and time.
+  // Use the same text for the server render and the hydrated history.
+  const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: zone });
+  const times = new Intl.DateTimeFormat("en-US", { timeStyle: "short", timeZone: zone });
+  const timestamp = (when: Date) => dates.format(when) + ", " + times.format(when).replace(/\s+/gu, " ");
   const notice = name ? "Saved instructions for " + name + "." : "Household instructions saved.";
 
-  function edit(text: string, original: number | null = null) {
-    setDraft(text);
-    restoring(original);
-  }
-  function more() {
-    if (before === null || pending) return;
-    start(async () => {
-      try {
-        const older = await olderGuidance(profile, String(before));
-        setHistory({ versions: [...versions, ...older.versions], before: older.before });
-        setError(false);
-      } catch {
-        setError(true);
-      }
+  function edit(text: string, source: number | null = null) {
+    submitted.current = false;
+    if (!conflict && text === active) return setChange(null);
+    setChange({
+      base: change?.base ?? version,
+      text,
+      source,
+      reason: change?.reason ?? "",
     });
+  }
+  function focusEditor() {
+    editor.current?.focus({ preventScroll: true });
+    editor.current?.scrollIntoView({ block: "center" });
+  }
+
+  async function save(form: FormData) {
+    const error = await saveGuidance(profile, form);
+    submitted.current = true;
+    if (!error) setChange(null);
+    return error;
   }
 
   return (
-    <SettingsForm
-      success={notice}
-      action={saveGuidance.bind(null, profile)}
-      className="form-stack guidance-editor"
-    >
-      <input type="hidden" name="version" value={version} />
-      <p className="muted small" role="status">
+    <SettingsForm key={version} success={notice} action={save} className="form-stack guidance-editor">
+      <input type="hidden" name="version" value={change?.base ?? version} />
+      <p className="muted small" role="status" tabIndex={-1} ref={versionLabel}>
         {version
-          ? "Saved v" + version + " · " + dates.format(latest.createdAt) + " (" + zone + ")"
+          ? "Saved v" + version + " · " + timestamp(latest.createdAt) + " (" + zone + ")"
           : "Using Sammy’s default instructions"}
       </p>
       {source !== null && <input type="hidden" name="restore" value={source} />}
@@ -196,7 +330,7 @@ export function InstructionEditor({
           </>
         )}
       </p>
-      <div className="guidance-buttons" role="group" aria-label="Add an example to the draft">
+      <div className="guidance-buttons" role="group" aria-label="Instruction examples">
         {styleExamples.map(({ label, text }) => (
           <Button
             key={label}
@@ -210,6 +344,11 @@ export function InstructionEditor({
             {label}
           </Button>
         ))}
+        <Button asChild variant="link" size="sm">
+          <a href="/examples/sammy-instructions.txt" download>
+            <Download aria-hidden /> Download examples
+          </a>
+        </Button>
       </div>
       <label>
         {name ? "Extra guidance for " + name : "Our instructions"}
@@ -234,14 +373,14 @@ export function InstructionEditor({
         in Parental controls.
       </p>
       <InstructionPreview profile={profile} draft={draft} context={previewContext} />
-      {dirty && (
+      {change && (dirty || conflict) && (
         <label>
           What changed? (optional, owners only)
           <Input
             name="explanation"
             maxLength={reasonLimit}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
+            value={change.reason}
+            onChange={(event) => setChange({ ...change, reason: event.target.value })}
           />
         </label>
       )}
@@ -254,69 +393,57 @@ export function InstructionEditor({
           {source ? "Version " + source : "The default"} is ready to restore. Save to make it active.
         </p>
       )}
+      {conflict && (
+        <div className="guidance-body">
+          <p role="alert" tabIndex={-1} ref={comparison}>
+            These instructions changed in another tab. Your draft is still here. Compare it with saved v
+            {version} before continuing.
+          </p>
+          <p className="guidance-copy">{active || "No extra guidance."}</p>
+          <div className="guidance-buttons">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setChange(dirty ? { ...change, base: version } : null);
+                focusEditor();
+              }}
+            >
+              Keep my draft
+            </Button>
+          </div>
+        </div>
+      )}
       <div className="guidance-controls">
         <Button variant="ghost" type="button" disabled={!draft} onClick={() => edit("", active ? 0 : null)}>
           <RotateCcw aria-hidden /> {name ? "Clear extra guidance" : "Restore defaults"}
         </Button>
-        {dirty && (
+        {(dirty || conflict) && (
           <Button
             type="button"
             variant="ghost"
             onClick={() => {
-              edit(active);
-              setReason("");
+              setChange(null);
+              focusEditor();
             }}
           >
             Discard draft
           </Button>
         )}
-        <SettingsSave disabled={!dirty}>
+        <SettingsSave disabled={!dirty || conflict}>
           {source !== null ? "Save restored version" : "Save instructions"}
         </SettingsSave>
       </div>
-      <details className="guidance-disclosure">
-        <summary>
-          <History size={17} aria-hidden /> Version history {version ? "· Current v" + version : "· Default"}
-        </summary>
-        <div className="guidance-body">
-          <p>
-            Only owners see this history. Each save adds a version. Clearing the text keeps older versions
-            available to restore. Times use {zone}.
-          </p>
-          {versions.map((row) => (
-            <article key={row.revision}>
-              <strong>
-                v{row.revision} · {dates.format(row.createdAt)} · {row.author}
-              </strong>
-              {row.restoredFrom !== null && (
-                <p>{row.restoredFrom ? "Restored v" + row.restoredFrom : "Restored defaults"}</p>
-              )}
-              {row.explanation && <p>{row.explanation}</p>}
-              <p className="guidance-copy">{row.guidance || "No extra guidance."}</p>
-              {row.revision !== version && row.guidance !== active && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    edit(row.guidance, row.revision);
-                    editor.current?.focus({ preventScroll: true });
-                    editor.current?.scrollIntoView({ block: "center" });
-                  }}
-                >
-                  Use v{row.revision} as draft
-                </Button>
-              )}
-            </article>
-          ))}
-          {before !== null && (
-            <Button type="button" variant="outline" disabled={pending} onClick={more}>
-              <ArrowDown aria-hidden /> Load older versions
-            </Button>
-          )}
-          {error && <p role="alert">Couldn’t load older versions. Please try again.</p>}
-        </div>
-      </details>
+      <VersionHistory
+        profile={profile}
+        history={history}
+        zone={zone}
+        timestamp={timestamp}
+        restore={(text, revision) => {
+          edit(text, revision);
+          focusEditor();
+        }}
+      />
     </SettingsForm>
   );
 }

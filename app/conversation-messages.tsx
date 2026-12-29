@@ -228,6 +228,7 @@ export function ConversationMessages({
     ComponentProps<typeof Composer>,
     | "quiet"
     | "chatReady"
+    | "admin"
     | "resumes"
     | "locationEnabled"
     | "filesEnabled"

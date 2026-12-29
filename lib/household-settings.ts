@@ -119,12 +119,17 @@ export function parseProfileRules(form: FormData, settings: OwnerSettings, previ
   const end = String(form.get("end") ?? "");
   if (enabled && (!clock.test(start) || !clock.test(end) || start === end))
     return "Choose different start and end times for quiet hours.";
-  const choices = features.map((id) => form.has("permit_" + id));
+  // Older forms omit unchecked tools. New selectors submit "off" explicitly.
+  // Only a single affirmative choice should enable a permission.
+  const permissions = features.map((id) => form.getAll("permit_" + id));
+  if (permissions.some((values) => values.length > 1 || values.some((v) => v !== "on" && v !== "off")))
+    return "Choose Follow household or Keep off for each tool.";
+  const choices = permissions.map(([value]) => value === "on");
   const streamNotes = form.has("streamNotes");
   if (
     streamNotes &&
     !previous?.stream_notes &&
-    (!form.has("permit_devices") || !settings.allow_devices || !settings.services.streamNotes.ready)
+    (form.get("permit_devices") !== "on" || !settings.allow_devices || !settings.services.streamNotes.ready)
   )
     return "Enable handheld voice and check live note transcription with your operator first.";
   return { start: enabled ? start : null, end: enabled ? end : null, memory, choices, streamNotes };

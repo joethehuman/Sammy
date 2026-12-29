@@ -4,7 +4,9 @@
 
 Sammy is a self-hosted AI companion for one household. Ask a question in a browser, pick it up on an optional handheld, or work on a longer project in its own thread. Each person has a sign-in, a conversation, optional memory and a collection of saved work. An owner chooses how Sammy responds and what each person can do.
 
-Start with [the disposable demo](docs/start/demo.md). To keep your own accounts and history, use the [web installation guide](docs/start/web.md). Read [how information is shared](docs/household/privacy.md) before using real names, photos or voices.
+[Take the illustrated tour](docs/household/walkthrough.md) · [Set system instructions](docs/household/sammy.md) · [Set parental controls](docs/household/controls.md) · [Install the web app](docs/start/web.md)
+
+[![River asks Sammy why ice floats in the local demo. Open the illustrated tour.](docs/images/chat.png)](docs/household/walkthrough.md)
 
 ## Try it locally
 
@@ -21,16 +23,14 @@ pnpm install --frozen-lockfile
 pnpm demo
 ```
 
-The launcher builds a temporary site, starts its own database on a private socket and prints a loopback address and three one-time sign-ins. You need no cloud account, API key, device or existing database. Use fictional data only.
+The launcher builds a temporary site, starts its own database on a private socket and prints a loopback address and three sign-ins that last for this run. You need no cloud account, API key, device or existing database. Use fictional data only.
 
 1. Sign in as **river**. Ask “Why does ice float?” Check the answer and the two simulated review results in your terminal.
-2. In a separate browser profile, sign in as **owner@example.test**. Open **Sammy → Personality & instructions** and try **Hints first**. Preview the instructions, save the change and inspect **Version history**.
+2. In a separate browser profile, sign in as **owner@example.test**. Open **Sammy → Personality & instructions** and try **Hints first**. Preview the instructions, choose **Jump to guidance**, then save and inspect **Version history**.
 3. Under **Parental controls**, choose River. Set quiet hours that include the current UTC time. Check that River is paused and Sky can still send a message.
 4. Press **Ctrl+C** in the terminal to remove the temporary installation. For an unattended HTTP and restart check use `pnpm demo:check`.
 
-For example, River asks **“Why does ice float?”** Sammy explains why the same amount of water takes up more space when it freezes. On a paired handheld in a separate installation, a tap starts a call and holding the button records a note.
-
-The demo tests the real app with scripted answers. It always returns the same science explanation for ordinary questions. It cannot demonstrate model quality, evaluate safety or show how a model would respond to your prompt. See the [demo walkthrough](docs/start/demo.md).
+The demo uses the real app with a scripted science answer and simulated reviews. You can inspect the exact instructions in the example, change a rule and see whom it affects. Testing model behavior or moderation requires a separate installation. See [the illustrated tour](docs/household/walkthrough.md) or [demo setup and troubleshooting](docs/start/demo.md).
 
 ## Install a household
 
@@ -43,7 +43,7 @@ The demo tests the real app with scripted answers. It always returns the same sc
 | Host the app | [DigitalOcean example](docs/start/digitalocean.md) | Your own private services, deployment secrets and HTTPS. Provisioning and inference can incur charges |
 | Maintain the installation | [Diagnose a problem](docs/operations/diagnostics.md) · [Back up and restore](docs/operations/backup.md) · [Upgrade](docs/operations/upgrade.md) | Access to your installation and its recovery material |
 
-**Start with web chat.** Keep every optional integration off until you need it. No signup page creates an owner. The private setup command provisions the first one. In the household overview follow **Getting started** to confirm the clock, inspect the connections, add a profile and check the first reviewed reply.
+**Start with web chat.** Read [how information is shared](docs/household/privacy.md) before using real names, photos or voices. Keep every optional integration off until you need it. No signup page creates an owner. The private setup command provisions the first one. In the household overview follow **Getting started** to confirm the clock, inspect the connections, add a profile and check the first reviewed reply.
 
 **What it might cost.** A [small DigitalOcean example](docs/start/digitalocean.md) starts around $25/month for web and a single-node database. Add about $25 for a separate worker and $5 for private media storage. Allow for jobs, traffic and metered services. A sample text decision at standard rates costs about $0.013. [See assumptions and voice costs](docs/operations/providers.md#estimate-the-cost) before enabling live traffic.
 
@@ -73,6 +73,10 @@ Read the [architecture map](ARCHITECTURE.md) to follow an answer from a sign-in 
 - [Change the schema](docs/development/database.md) and [choose focused tests](docs/development/testing.md).
 - Check the [configuration reference](docs/operations/configuration.md), [contribution guide](CONTRIBUTING.md) and [changes](CHANGELOG.md).
 
-Sammy was created by [@joethehuman](https://github.com/joethehuman). See [licensing](LICENSE.md) and the [software and asset credits](THIRD_PARTY_NOTICES.md). Each installation has its own operator.
+## License and support
+
+Sammy is source-available under the [Elastic License 2.0](LICENSE). You can run it for your household, modify it and share copies under those terms. The license restricts offering the software as a hosted or managed service. Read the [artwork and branding terms](BRANDING.md) if you share a fork, build a device or sell hardware. [Third-party code and assets](THIRD_PARTY_NOTICES.md) keep their own licenses.
+
+Sammy was created by [@joethehuman](https://github.com/joethehuman). Issues and pull requests are welcome. Community support is best effort. Each operator is responsible for their own hosting, backups, upgrades, costs and member support.
 
 For security or privacy concerns follow [private reporting](SECURITY.md). Please keep credentials, conversations, recordings, real names and personal screenshots out of issues and pull requests.

@@ -23,7 +23,7 @@ test("the profile summary distinguishes a future grant from a persistent restric
       for (const ready of [true, false]) {
         const state = accessState(allowed, follows, ready);
         const group =
-          state === "Inherited" ? "available" : state === "Off for this profile" ? "restricted" : "future";
+          state === "Allowed now" ? "available" : state === "Off for this profile" ? "restricted" : "future";
         for (const id of features) services[id].ready = ready;
         assert.deepEqual(profileAccessSummary(access(allowed), access(follows), services)[group], features);
       }

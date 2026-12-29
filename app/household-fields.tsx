@@ -108,11 +108,12 @@ export function ProfileAccess({
   services: Installation;
   onChange: (permissions: Access) => void;
 }) {
+  const group = useId();
   return (
     <>
       <p>
-        Switch on to follow household settings. Switch off to keep a restriction for this profile, even if the
-        household turns a tool back on. Check{" "}
+        <strong>Follow household</strong> allows a tool whenever the household enables it.{" "}
+        <strong>Keep off</strong> blocks the tool for this profile even if it’s enabled later. Check{" "}
         <Link className="text-link" href={householdAdminUrl("settings") + "#tools"}>
           household tools
         </Link>{" "}
@@ -123,16 +124,26 @@ export function ProfileAccess({
         for the other limits.
       </p>
       {features.map((id) => {
+        const field = group + id;
         const state = accessState(household[id], choices[id], services[id].ready);
         return (
           <div className="access-choice" key={id}>
-            <SwitchField
+            <div>
+              <label htmlFor={field}>{controls[id].label}</label>
+              <small id={field + "-help"}>
+                <strong aria-live="polite">{state}.</strong> {controls[id].detail}
+              </small>
+            </div>
+            <NativeSelect
+              id={field}
               name={"permit_" + id}
-              label={controls[id].label}
-              checked={choices[id]}
-              onCheckedChange={(allow) => onChange({ ...choices, [id]: allow })}
-              description={state + ". " + controls[id].detail}
-            />
+              aria-describedby={field + "-help"}
+              value={choices[id] ? "on" : "off"}
+              onChange={(event) => onChange({ ...choices, [id]: event.currentTarget.value === "on" })}
+            >
+              <option value="on">Follow household</option>
+              <option value="off">Keep off</option>
+            </NativeSelect>
           </div>
         );
       })}

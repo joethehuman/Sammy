@@ -69,7 +69,7 @@ export function profileChoices(row: ProfileChoices): Access {
 export function accessState(enabled: boolean, permitted: boolean, configured: boolean) {
   if (!permitted) return "Off for this profile";
   if (!enabled) return "Off for everyone";
-  return configured ? "Inherited" : "Setup required";
+  return configured ? "Allowed now" : "Setup required";
 }
 
 export function memoryChoice(row: { memory_enabled: boolean; allow_auto_memory: boolean }): MemoryMode {

@@ -18,12 +18,19 @@ if (process.argv.length === 3 && process.argv[2] === "--help") {
   console.log("Use Node 22.13+ within 22.x, pnpm 11.25.0 and PostgreSQL 15+ server tools.");
   console.log("Run pnpm install --frozen-lockfile, then pnpm demo in a private terminal.");
   console.log("Use pnpm demo:check for unattended verification. See docs/start/demo.md for Docker options.");
+  console.log(
+    "For a browser check, see docs/development/browser.md and run pnpm demo:browser [chromium|webkit].",
+  );
   process.exit(0);
 }
-const check = process.argv[2] === "--check";
+const browserName = process.argv[2] === "--browser" ? (process.argv[3] ?? "chromium") : null;
+const check = browserName !== null || process.argv[2] === "--check";
 const docker = process.argv[2] === "--docker";
 const terminal = process.stdout.isTTY ? process.stdout : process.stderr.isTTY ? process.stderr : undefined;
-if (process.argv.length !== (check || docker ? 3 : 2)) usage("Use pnpm demo or pnpm demo:check.");
+if (browserName !== null) {
+  if (process.argv.length > 4 || !["chromium", "webkit"].includes(browserName))
+    usage("Use pnpm demo:browser [chromium|webkit].");
+} else if (process.argv.length !== (check || docker ? 3 : 2)) usage("Use pnpm demo or pnpm demo:check.");
 if (docker && !(process.stdin.isTTY && process.stdout.isTTY)) {
   usage("Run the interactive Docker demo in a private terminal. For unattended checks use the demo service.");
 }
@@ -57,6 +64,9 @@ for (const dependency of [
   }
 }
 
+// Resolve the optional browser from the developer’s cache before isolating
+// HOME. Browser profiles, downloads and server files stay in the demo.
+const browserCheck = browserName ? (await import("./browser.mjs")).prepareBrowser(browserName) : null;
 process.umask(0o077);
 let dir;
 try {
@@ -364,6 +374,10 @@ async function demo() {
   console.log("3/3  Starting on loopback and checking the restricted login.");
   await listen(config);
 
+  if (browserCheck) {
+    await browserCheck(url, credentials);
+    return;
+  }
   if (check) {
     const { checkDemo } = await import("./check.mjs");
     await checkDemo({

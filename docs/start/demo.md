@@ -29,6 +29,8 @@ The interactive service publishes only on the Docker host's IPv4 loopback addres
 
 ## Try both sides
 
+[Follow the illustrated tour](../household/walkthrough.md) to see the chat, instruction editor and parental controls. You can use each sign-in again until you stop this run.
+
 1. Open the exact sign-in link printed by the command in a private window. Check the **Local demo** label.
 2. Sign in as `river` with the password beside that username. Send “Why does ice float?” The scripted reply explains density. Every ordinary question gets that same reply. Two simulated checks cover the member message and the streamed answer. The terminal shows the outcomes.
 3. Open a separate browser profile or sign out. Use `owner@example.test` and its printed password to open the household. Open **Parental controls**, select River, set quiet hours covering the current UTC time and save. Try sending another message as River. Then clear the schedule as owner. Sky has a separate profile.

@@ -1,6 +1,8 @@
 # Set Sammy’s instructions
 
-You can change how Sammy explains, jokes and teaches without editing code. An owner sets guidance for everyone and can add a smaller preference for one profile. Start with one behavior you can recognize in the next reply.
+You can change how Sammy explains, jokes and teaches without editing code. An owner sets guidance for everyone and can add a smaller preference for one profile. Start with one behavior you can recognize in the next reply. [See the editor and preview](walkthrough.md#give-sammy-a-teaching-style) in the demo.
+
+The [instruction examples](../../public/examples/sammy-instructions.txt) include a tutor, a science partner, a storyteller, a maker, a language partner and a concise speaking style. In either editor, **Download examples** saves the same plain text file. Copy just the paragraph you want into your draft. You can also combine it with one of the three quick examples.
 
 ## Try a house rule
 
@@ -9,7 +11,7 @@ You can change how Sammy explains, jokes and teaches without editing code. An ow
 
    > When we ask about a science idea, start with something we can see at home. Give us time to make a prediction before explaining the result.
 
-3. Expand **Preview system instructions**. Select **Chat**. If the draft changed, choose **Update preview**. Look for your wording in the effective instructions and check the example tools.
+3. Expand **Preview system instructions**. Select **Chat**. If the draft changed, choose **Update preview**. Choose **Jump to guidance** to find your words in the full system instructions. The highlighted line labels household text as `household` and personal text as `thisProfile`. Check the example tools too.
 4. Compare **Voice note**, **Live call**, **Delegated request** and **Project helper**. A disabled path can still be inspected. Close the preview if the text is longer than you want to read.
 5. Add an optional **What changed?** note for other owners. Choose **Save instructions** and look for the new version number. **Discard draft** leaves the saved version alone.
 
@@ -39,7 +41,9 @@ A real request also carries relevant conversation, allowed facts, device capabil
 
 Open **Version history** and choose **Use v… as draft**. Inspect it and choose **Save restored version**. To remove the extra text entirely, choose **Restore defaults** for the household or **Clear extra guidance** for a profile, then save. Every change adds a revision. Earlier text and the owner’s note remain in the owner-only history. A household reset leaves personal guidance intact.
 
-If another owner saved first, copy your draft somewhere private, reload and compare. A stale tab cannot overwrite the newer version. New messages and notes take the latest guidance when the decision starts. Work that already has a saved prompt can resume with that version. Revoked permissions still apply.
+If another tab saves first, the editor shows the newer text alongside your draft and holds the save. **Keep my draft** lets you edit against the latest version. It takes another save to make your wording active. **Discard draft** loads the saved version. Drafts stay in this editor only. Save or copy them before changing profiles, reloading or leaving the page.
+
+New messages and notes take the latest guidance when the decision starts. Work that already has a saved prompt can resume with that version. Revoked permissions still apply.
 
 ## Change the shared source
 

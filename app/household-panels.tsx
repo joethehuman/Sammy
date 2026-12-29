@@ -243,7 +243,7 @@ export async function SettingsPanel({
   googleUrl,
   noticeCode,
 }: PersonProps & { manage?: boolean; googleUrl?: string; noticeCode?: string }) {
-  const { username, ...details } = await profileSettings(profile.id, userId);
+  const { username, loginVersion, ...details } = await profileSettings(profile.id, userId);
   const settings = (
     <div className="settings-stack">
       <Section id="profile" title="Profile" icon={<CircleUserRound />}>
@@ -326,7 +326,7 @@ export async function SettingsPanel({
             </div>
             <SettingsForm action={updateCredentials} success="Sign-in details saved.">
               <Fields profile={profile.id} />
-              <input type="hidden" name="expectedUsername" value={username ?? ""} />
+              <input type="hidden" name="loginVersion" value={loginVersion ?? ""} />
               <label>
                 Username
                 <Input

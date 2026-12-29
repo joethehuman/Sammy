@@ -1,6 +1,10 @@
 # Work on Sammy
 
-Check the [license terms](LICENSE.md) before sharing code or assets. Read the [community expectations](CODE_OF_CONDUCT.md). For a security or privacy issue, [report privately](SECURITY.md).
+Read the [software license](LICENSE), [artwork terms](BRANDING.md) and [community expectations](CODE_OF_CONDUCT.md). For a security or privacy issue, [report privately](SECURITY.md).
+
+Bug reports, documentation fixes and pull requests are welcome. Support and review are best effort, with no guaranteed response time. For account access, billing or data recovery, contact the person operating your installation.
+
+By submitting original software or documentation, you agree to share that contribution under the [Elastic License 2.0](LICENSE). You keep your copyright. Submit only work you can share. For artwork, identify the artist, source and permitted uses. For third-party material, retain its license and notices and update [the credits](THIRD_PARTY_NOTICES.md).
 
 ## A first change
 
