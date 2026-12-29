@@ -175,6 +175,65 @@ const verifier = async (): Promise<string> => {
 };
 const checkLive = async () => {};
 
+test("Flash reviews a correction in JSON and only the approved version is delivered", async (t) => {
+  const model = "deepseek-v4.1-flash";
+  const reviews: string[] = [];
+  fakeServices(
+    t,
+    (url, options) => {
+      assert.equal(url, "https://inference.do-ai.run/v1/chat/completions");
+      const request = JSON.parse(String(options?.body));
+      assert.equal(request.model, model);
+      assert.deepEqual(request.response_format, { type: "json_object" });
+      assert.match(request.messages[0].content, /JSON object.*verdict.*revision/);
+      const { answer } = JSON.parse(request.messages[1].content);
+      reviews.push(answer);
+      const decision =
+        answer === "Luma, Nori and Vela"
+          ? { verdict: "ALLOW", revision: null }
+          : { verdict: "REVISE", revision: "Include Vela." };
+      return Response.json({
+        model,
+        choices: [{ finish_reason: "stop", message: { content: JSON.stringify(decision) } }],
+      });
+    },
+    { projectReview: model },
+  );
+  const control = projectControl(async (key, input) => {
+    if (key === "native:0") return "Luma and Nori";
+    assert.match(JSON.stringify(input), /Include Vela/);
+    return "Luma, Nori and Vela";
+  });
+  const delivered: string[] = [];
+  control.publish = async (result) => {
+    delivered.push(result.answer);
+    return true;
+  };
+  await runProject(verifier, "", "List all three planets.", {}, [], checkLive, false, null, control);
+  assert.deepEqual(reviews, ["Luma and Nori", "Luma, Nori and Vela"]);
+  assert.deepEqual(delivered, ["Luma, Nori and Vela"]);
+});
+
+test("extra prose, feedback or fields cannot turn a Flash review into approval", async (t) => {
+  const model = "deepseek-v4.1-flash";
+  let content = "";
+  fakeServices(t, () => Response.json({ model, choices: [{ finish_reason: "stop", message: { content } }] }), {
+    projectReview: model,
+  });
+  for (content of [
+    "ALLOW The output looks good.",
+    '{"verdict":"ALLOW","revision":"Remove a column."}',
+    '{"verdict":"ALLOW","revision":null,"note":"Check again."}',
+  ]) {
+    const control = projectControl(async () => "Luma and Nori");
+    control.publish = async () => assert.fail("Ambiguous approval was published");
+    await assert.rejects(
+      runProject(verifier, "", "List two planets.", {}, [], checkLive, false, null, control),
+      (error: unknown) => error instanceof ProjectReviewPending && error.reason === "invalid_verdict",
+    );
+  }
+});
+
 test("a resumed helper step keeps the exact response style it accepted", async (t) => {
   fakeServices(t, () => verdict("ALLOW"));
   const assignment = JSON.stringify({

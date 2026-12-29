@@ -124,6 +124,13 @@ const reviewResponseFormat = {
   },
 };
 
+// Flash can append explanations even when asked for a single verdict.
+// Give it the same two-field contract as the schema-backed reviewer.
+function projectReviewFormat(route: ReturnType<typeof inferenceRoute>) {
+  if (route.provider === "openai") return reviewResponseFormat;
+  if (route.model === "deepseek-v4.1-flash") return { type: "json_object" };
+}
+
 class InvalidProjectReview extends Error {
   constructor() {
     super("Incomplete result review");
@@ -152,6 +159,7 @@ async function askReview(
 ) {
   const started = Date.now();
   const route = inferenceRoute(model);
+  const format = projectReviewFormat(route);
   // Keep only the requested route. A failed request may have no response model.
   const reviewer: ReviewerTrace = {
     stage: image ? "visual_review" : "project_review",
@@ -182,7 +190,8 @@ async function askReview(
     body: JSON.stringify({
       model: route.model,
       max_completion_tokens: tokens,
-      ...(route.provider === "openai" ? { store: false, response_format: reviewResponseFormat } : {}),
+      ...(route.provider === "openai" ? { store: false } : {}),
+      ...(format && { response_format: format }),
       reasoning_effort: model.startsWith("deepseek-") ? "none" : "low",
       messages: [
         { role: "system", content: system },
@@ -238,7 +247,7 @@ async function askReview(
   if (choice?.finish_reason === "content_filter" || choice?.message?.refusal) return "DECLINE";
   if (choice?.finish_reason !== "stop" || typeof choice.message?.content !== "string")
     throw new InvalidProjectReview();
-  if (route.provider === "openai") {
+  if (format) {
     let decision;
     try {
       decision = JSON.parse(choice.message.content);
@@ -324,11 +333,11 @@ async function reviewResult(
     return { verdict: "DECLINE", reason: "declined", model: null } as const;
   }
   const model = await householdModel(profile, thumbnail ? "visualReview" : "projectReview", undefined, turnId);
-  const structured = inferenceRoute(model).provider === "openai";
+  const structured = projectReviewFormat(inferenceRoute(model));
   const instructions = [
     ...(structured
       ? [
-          "Return a structured verdict. Set revision to null for ALLOW or DECLINE. For DRAFT, REVISE or PROGRESS, set revision to the relevant feedback (up to 1200 characters).",
+          "Return only a JSON object with exactly two fields: verdict (one of ALLOW, DECLINE, DRAFT, REVISE, PROGRESS) and revision (null for ALLOW or DECLINE, otherwise a string of 1 to 1200 characters containing only the relevant feedback).",
         ]
       : [
           "Reply exactly ALLOW or DECLINE, or DRAFT, REVISE or PROGRESS followed by a space and your feedback (up to 1200 characters).",
