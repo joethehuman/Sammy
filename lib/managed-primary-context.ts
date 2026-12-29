@@ -94,6 +94,14 @@ export function primaryInput(
         ? "web-main"
         : "web-chat";
   const availableTools = availablePrimaryTools(request, deviceActions);
+  // startProject rechecks the selected version under the profile lock.
+  // Asking the model to copy an ID can introduce a stale reference and block the edit.
+  const selectedFile =
+    capabilities.project &&
+    current.selectedAsset &&
+    "ref" in current.selectedAsset &&
+    current.selectedAsset.ref.startsWith("file:") &&
+    ["file", "pdf", "game"].includes(current.selectedAsset.kind);
   const contract = [
     messages &&
       "The member sent more messages before you finished replying. Earlier unanswered messages are in interrupted. Follow the latest correction or cancellation. A side question alone leaves the original request in place. Answer it too, in the acknowledgement when starting or changing work.",
@@ -151,11 +159,20 @@ export function primaryInput(
       "Use project with exact assetRef and no threadId for version actions. To bring an older version back as the newest, operation restore. To keep this one and start a separate copy, operation fork and title. Omit brief for a plain copy. Only include brief for a fork with changes. Ordinary improvements stay in the same project. Use separateFile:true for a distinct extra file in that project. Use note with assetRef for note edits, without it for a new note.",
     chatTools.edit_photo && "For changes to an existing photo use edit_photo on its original pixels.",
     capabilities.project &&
-      "Use asset_search then asset_versions to compare, recover or copy earlier work. Rely only on reviewed evidence. For a game, designed PDF or project file revision use project with the exact assetRef and reviseAsset:true to restore that version’s source. For reuse elsewhere omit reviseAsset. Explain missing sources before a rebuild.",
+      [
+        "Use asset_search then asset_versions to compare, recover or copy earlier work. Rely only on reviewed evidence.",
+        !selectedFile &&
+          "For a game, designed PDF or project file revision use project with the exact assetRef and reviseAsset:true to restore that version’s source.",
+        "For reuse elsewhere omit reviseAsset. Explain missing sources before a rebuild.",
+      ]
+        .filter(Boolean)
+        .join(" "),
     chatTools.recall_search &&
       "When asked to check past conversations, first use recall_search with scope history. Only returned, approved member statements show what they said. Never invent dialogue, imply a lookup you haven’t made or offer to store a lookup result.",
     deviceInstructions,
     "The member's latest message is conversation.question. Respond to that message now. Use history only to understand earlier turns and resolve references. Earlier requests and status updates belong to the past.",
+    selectedFile &&
+      'A say reply cannot start work. Use it for conversation, advice and clarification. Never promise work in say. When asked to revise the selected file itself, use {"kind":"project","reviseAsset":true,"brief":"...","acknowledgement":"..."}. The app supplies the selected version, project and file type. Omit assetRef, threadId and operation for that edit. Put only the requested changes and essential constraints in the brief. Aim for 2–4 sentences under 800 characters. Keep exact numbers. Leave out prior attempts.',
   ]
     .filter(Boolean)
     .join("\n");

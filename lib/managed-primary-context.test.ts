@@ -124,6 +124,35 @@ test("a new request stays distinct from the preceding project delivery", () => {
   assert.deepEqual(primaryMessages(primaryInput("guide", turn))[0], system);
 });
 
+test("edits use the member’s selected file while copies and restores still require a reference", () => {
+  const turn = request();
+  turn.conversation.voice = false;
+  turn.conversation.question = "Move the title above the drawing.";
+  const ref = "file:00000000-0000-4000-8000-000000000001";
+  turn.conversation.selectedAsset = { kind: "pdf", title: "Cloud journal", ref };
+  const [system, user] = primaryMessages(primaryInput("guide", turn));
+  assert.match(system.content, /Never promise work in say/);
+  assert.match(system.content, /Omit assetRef, threadId and operation for that edit/);
+  assert.doesNotMatch(system.content, /revision use project with the exact assetRef/);
+  assert.match(system.content, /exact assetRef and no threadId for version actions/);
+  assert.equal(JSON.parse(user.content.split("\n")[0]).conversation.selectedAsset.ref, ref);
+  const example = system.content.match(/\{"kind":"project","reviseAsset":true,[^}]+\}/)?.[0];
+  assert.ok(example);
+  const parsed = parsePrimaryAction(example, ["project"]);
+  assert.ok("decision" in parsed && parsed.decision.kind === "project" && parsed.decision.reviseAsset);
+  assert.equal(parsed.decision.assetRef, undefined);
+  assert.equal(parsed.decision.threadId, undefined);
+  turn.conversation.capabilities.project = false;
+  assert.doesNotMatch(primaryInput("guide", turn).contract, /Omit assetRef/);
+  turn.conversation.capabilities.project = true;
+  turn.conversation.selectedAsset = { unavailable: true };
+  assert.doesNotMatch(primaryInput("guide", turn).contract, /Omit assetRef/);
+  turn.conversation.selectedAsset = { kind: "image", title: "Sunset", ref };
+  assert.doesNotMatch(primaryInput("guide", turn).contract, /Omit assetRef/);
+  delete turn.conversation.selectedAsset;
+  assert.match(primaryInput("guide", turn).contract, /revision use project with the exact assetRef/);
+});
+
 test("private primary inputs retain their lane on exact-wire replay", () => {
   const work = request();
   work.conversation.privateGoogle = true;
