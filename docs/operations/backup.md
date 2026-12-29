@@ -135,6 +135,8 @@ Check **Restricted database and schema**. The doctor reports missing default cha
 
 ## Manual and hosted snapshots
 
+**If a manual restore says schema `public` already exists**, stop and check the target. A custom-format dump limited to `--schema=public` can include a command to create the schema that a fresh database already has. On a new, isolated target, confirm the schema is empty and the migration role can create objects in it. Use [`pg_restore --list`](https://www.postgresql.org/docs/15/app-pgrestore.html) to make a private copy of the archive inventory. Omit only the `SCHEMA - public` entry and its `COMMENT - SCHEMA public` entry if present. Keep the tables, functions, policies and data. Pass the edited inventory to `pg_restore --use-list` with `--single-transaction`. Never drop the source schema. Reapply runtime grants and [check the restored installation](#check-the-restored-installation).
+
 Full PostgreSQL snapshots, separate dumps and point-in-time recovery can contain temporary reviews that have since expired or been deleted. Set an access and expiry policy for those copies. For manual logical backups, add `--exclude-table-data=public.reply_reviews` to `pg_dump`. A snapshot cannot reveal decisions made after its capture.
 
 Before letting anyone sign in to a **new isolated manual or hosted restore**, verify the target database and run the following only on that target, as the schema owner. This permanently clears any restored owner review records and their individual feedback. Leave the source installation and all other tables untouched. Run the release’s migrations in isolation before checking the setting.
