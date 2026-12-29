@@ -1,5 +1,6 @@
 import type { ManagedRole } from "./managed-provider";
 import { inferenceRoute, modelJobs, type ModelRole } from "./household-models";
+import { isIPv4 } from "node:net";
 
 // PostgreSQL returns UUIDs in lowercase. Keeping the exact representation in
 // config and receipts also prevents case variants from bypassing uniqueness.
@@ -52,11 +53,23 @@ export function expectedManagedModel(role: ManagedRole, config: string, env = pr
   return model && configForModel(role, model, env) === config ? model : undefined;
 }
 
+// The provider can restrict one key to a subset of the catalog. Keep the
+// operator's restrictions in force on saved choices and accepted work too.
+export function inferenceRequirement(route: ReturnType<typeof inferenceRoute>, env = process.env) {
+  if (!env[route.key]?.trim()) return route.key;
+  if (route.provider !== "digitalocean") return;
+  const allowed = env.DO_INFERENCE_MODELS;
+  if (allowed !== undefined && !allowed.split(",").some((entry) => entry.trim() === route.model))
+    return "A model included in DO_INFERENCE_MODELS";
+  const resolver = env.DO_INFERENCE_VPC_DNS?.trim();
+  if (resolver && (!isIPv4(resolver) || !/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(resolver)))
+    return "A private IPv4 resolver in DO_INFERENCE_VPC_DNS";
+}
+
 export function modelOptionAvailable(role: ModelRole, model: string, env = process.env) {
   if (!modelJobs[role].options.includes(model)) return false;
   // A remote project computer has its own model credential. Local roles
   // always need the exact provider key even when it is the default choice.
   if (role === "project") return Boolean(configForModel("project", model, env));
-  const route = inferenceRoute(model);
-  return Boolean(env[route.key]?.trim());
+  return !inferenceRequirement(inferenceRoute(model), env);
 }

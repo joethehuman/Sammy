@@ -106,6 +106,14 @@ The [pre-deployment job](https://docs.digitalocean.com/products/app-platform/how
 
 Check sign-in, time zone, profile permissions and [a fictional chat after enabling paid inference](web.md#6-enable-real-chat-deliberately). For a temporary trial, record the cost, revoke test credentials and bindings, remove test resources, and check for remaining storage, backups and charges.
 
+## Private inference DNS
+
+For a [VPC-restricted inference key](https://docs.digitalocean.com/products/inference/how-to/manage-model-access-keys/), select the same VPC as the app. App Platform can reach a private database while still using public DNS for inference. In that case even a correctly scoped key can return HTTP 403.
+
+1. Find the [VPC-local resolver](https://docs.digitalocean.com/products/networking/vpc/how-to/use-local-dns-resolver/). For example, a VPC with range `192.168.4.0/24` uses `192.168.4.254`. Use the actual resolver for your network.
+2. Set `DO_INFERENCE_VPC_DNS` to its private IPv4 address at runtime on web and any worker. Keep the original HTTPS endpoint and certificate checks. Only DigitalOcean inference uses this resolver. Lookup failures stop the request. Omit the setting to use system DNS.
+3. Check the [allowed models](../operations/providers.md#use-a-restricted-digitalocean-key) and test the answering and review jobs. Verify the worker separately. A project computer runs outside this app and has its own network and model credentials.
+
 ## Optional separate worker
 
 Append the top-level [worker block](../../infra/worker.example.yaml) to the private draft, update its source and settings, then set `SAMMY_WEB_WORKERS=off` on **web only** in the same release. Validate the combined draft. Confirm `worker_started` appears after the worker passes its own database check. Browser turns still run on web. If you remove the worker, switch web queues back on.

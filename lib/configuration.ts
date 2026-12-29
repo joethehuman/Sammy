@@ -105,6 +105,16 @@ export const configuration: Record<string, Entry[]> = {
       secret,
     ),
     item(
+      "DO_INFERENCE_MODELS",
+      "Runtime",
+      "Optional comma-separated list of exact model IDs allowed for the app’s DigitalOcean inference key. Omit for all choices. An empty list blocks all. Independent of the project helper and OpenAI Direct.",
+    ),
+    item(
+      "DO_INFERENCE_VPC_DNS",
+      "Runtime",
+      "Private IPv4 address of the DigitalOcean VPC resolver for a network-restricted inference key. Omit to use system DNS. Applies only to DigitalOcean inference from the app.",
+    ),
+    item(
       "OPENAI_API_KEY",
       "Runtime",
       "OpenAI Direct inference for selected jobs, generative photo edits and web audio. Billed by OpenAI. Remote helper credentials are separate.",

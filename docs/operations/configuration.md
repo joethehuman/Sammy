@@ -41,6 +41,8 @@ Only the first block of [the example](../../.env.example) belongs in a minimal l
 | Variable | Process | Sensitive | Purpose |
 |---|---|---|---|
 | `DO_INFERENCE_API_KEY` | Runtime | Yes | DigitalOcean inference key for default chat and family review, memory and other selected jobs. Model use is metered. |
+| `DO_INFERENCE_MODELS` | Runtime | No | Optional comma-separated list of exact model IDs allowed for the app’s DigitalOcean inference key. Omit for all choices. An empty list blocks all. Independent of the project helper and OpenAI Direct. |
+| `DO_INFERENCE_VPC_DNS` | Runtime | No | Private IPv4 address of the DigitalOcean VPC resolver for a network-restricted inference key. Omit to use system DNS. Applies only to DigitalOcean inference from the app. |
 | `OPENAI_API_KEY` | Runtime | Yes | OpenAI Direct inference for selected jobs, generative photo edits and web audio. Billed by OpenAI. Remote helper credentials are separate. |
 | `SAMMY_AUTO_MEMORY` | Runtime | No | Set off to pause automatic processing. Explicit requests can still run. Eligible messages can queue until resumed. Use profile settings to end learning. Keep web and workers consistent. Values include `off`, `on`. |
 | `SAMMY_SHOW_PENDING_TYPED` | Web | No | Default true. Show a member’s typed message while its display review is pending. Values include `true`, `false`. |

@@ -35,12 +35,12 @@ The presence of a binary does not confirm compatibility with a machine.
 
 | Target selection | Installed package versions |
 | --- | ---: |
-| macOS arm64 | 316 |
-| Linux x64 | 318 |
-| Linux arm64 | 318 |
-| Distinct versions across all three | 330 |
+| macOS arm64 | 317 |
+| Linux x64 | 319 |
+| Linux arm64 | 319 |
+| Distinct versions across all three | 331 |
 
-There are 30 direct production packages. The Linux installations also
+There are 31 direct production packages. The Linux installations also
 contained musl-specific optional packages despite requesting glibc.
 The tables retain those files. The host-only pnpm report grouped multiple
 versions of three packages and missed Linux-only modules, so the collector
@@ -55,7 +55,7 @@ platform-specific Pillow wheels each contain 18 native files under
 | Record | Contents |
 | --- | --- |
 | [Packages](dependencies.csv) | Names, versions, targets, purpose, declared terms, notice filenames and counts |
-| [Notice texts](dependencies.notices.csv) | 467 package notice paths and SHA-256 digests, including 131 nested license files in Next.js and 18 source headers |
+| [Notice texts](dependencies.notices.csv) | 469 package notice paths and SHA-256 digests, including 131 nested license files in Next.js and 18 source headers |
 | [Supplemental sources](dependencies.sources.csv) | 62 source URLs, package matches, evidence types, versions and SHA-256 digests |
 | [Package declarations](dependencies.declarations.csv) | Exact manifest digests for five packages that ship no standalone text |
 | [Release inputs](dependencies.evidence.csv) | 21 pinned source files, models and archives for the independent release checks |

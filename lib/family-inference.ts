@@ -4,6 +4,7 @@ import { householdModel, inferenceRoute, reasoningEffort } from "./household-mod
 import { servedTier } from "./usage-pricing";
 import { recordProviderUsage } from "./usage-meter";
 import { readStreamContent } from "./decision-stream";
+import { fetchInference } from "./inference-transport";
 import { maxRateLimitRetries, rateLimitDelayMs } from "./inference-retry";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -53,7 +54,7 @@ export async function inference(
   const token = process.env[route.key];
   if (!token) throw new Error("Model access key is missing.");
   const timeout = AbortSignal.timeout(timeoutMs);
-  const response = await fetch(`${route.base}/${path}`, {
+  const response = await fetchInference(route, path, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -167,7 +168,7 @@ export async function streamInference(
     arm();
     for (let attempt = 0; ; attempt++) {
       bounded.throwIfAborted();
-      const response = await fetch(`${route.base}/${fast ? "responses" : "chat/completions"}`, {
+      const response = await fetchInference(route, fast ? "responses" : "chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: fast ?? body,

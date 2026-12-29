@@ -112,6 +112,27 @@ test("startup rejects bootstrap credentials and invalid switches before serving,
   assert.deepEqual(warning.warnings, ["SAMMY_USAGE_RATES needs a JSON object"]);
 });
 
+test("a restricted app key is reflected in the model picker, connections and tool availability", () => {
+  const flash = "deepseek-v4.1-flash";
+  const pro = "deepseek-v4-pro-0813";
+  const restricted = {
+    ...local,
+    DO_INFERENCE_MODELS: flash,
+    DO_INFERENCE_VPC_DNS: "172.16.1.254",
+    SAMMY_MANAGED_MODEL_CONFIGS: JSON.stringify({ project: { [pro]: randomUUID() } }),
+  };
+  const tools = installation({ sammy: flash }, {}, restricted);
+  assert.ok(tools.chat.ready && tools.review.ready && tools.memory.ready);
+  assert.equal(modelOptionAvailable("sammy", modelJobs.sammy.initial, restricted), false);
+  assert.equal(modelOptionAvailable("project", pro, restricted), true);
+  assert.equal(modelOptionAvailable("image", modelJobs.image.initial, restricted), false);
+  assert.match(installation({}, {}, restricted).chat.needs.join(), /DO_INFERENCE_MODELS/);
+  for (const resolver of ["127.0.0.1", "172.32.0.1", "10.0.0.999", "192.0.2.1", "10.0.0.1:53"]) {
+    const result = installation({ sammy: flash }, {}, { ...restricted, DO_INFERENCE_VPC_DNS: resolver });
+    assert.deepEqual(result.chat.needs, ["A private IPv4 resolver in DO_INFERENCE_VPC_DNS"]);
+  }
+});
+
 test("selected roles use their exact provider with no optional dependency or accidental fallback", () => {
   for (const role of Object.keys(modelJobs) as ModelRole[]) {
     const initial = modelJobs[role].initial;

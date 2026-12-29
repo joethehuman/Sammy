@@ -23,6 +23,7 @@ import { describesSexAct, hasFamilyProfanity } from "./family-publication-policy
 import type { CheckpointStatus, ProjectSource } from "./project-checkpoint";
 import { appendGoogleFileLinks } from "./google-file-links";
 import { householdModel, inferenceRoute } from "./household-models";
+import { fetchInference } from "./inference-transport";
 import { projectEvent } from "./project-trace";
 import type { ProjectActivity } from "./project-activity";
 import { setTimeout as wait } from "node:timers/promises";
@@ -173,7 +174,7 @@ async function askReview(
         })),
       ]
     : text;
-  const response = await fetch(route.base + "/chat/completions", {
+  const response = await fetchInference(route, "chat/completions", {
     method: "POST",
     redirect: "error",
     signal: AbortSignal.timeout(55_000),

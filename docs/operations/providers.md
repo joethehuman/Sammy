@@ -20,6 +20,16 @@ Installations answer three different questions.
 
 The default doctor can report missing DigitalOcean settings when the owner has selected a different route. Check the saved roles in the app. Memory extraction and memory review need DigitalOcean. A Direct-only installation has no live qualification in this candidate. Missing or retired selections can require an owner to choose a replacement. Do that before the next attempt. Avoid modifying the database by hand.
 
+## Use a restricted DigitalOcean key
+
+Create a separate key for the app and grant only the models needed for the jobs you enable. Copy the allowed model IDs into `DO_INFERENCE_MODELS` on web and worker. This setting limits both new choices and requests from saved settings. It cannot change the permissions at DigitalOcean. An omitted setting keeps the full catalog available to a configured key. An explicitly empty list blocks DigitalOcean inference in the app.
+
+For a text-only installation using DeepSeek V4.1 Flash, set `DO_INFERENCE_MODELS=deepseek-v4.1-flash`. Leave `OPENAI_API_KEY` unset. After restarting, open **Household → Models** and choose Flash for Sammy, family review, titles, memory, memory review and Twenty Questions. Save and check **Connections**. With these restrictions the default Sammy choice needs a replacement, so omit `--require-default-chat` when running the doctor. Leave images and voice off.
+
+For [Projects](projects.md), also choose Flash for project result and preview review. The remote helper uses its own key and configuration. Its model does not need to appear in the app key’s list. The app list does not limit OpenAI Direct calls under a separate OpenAI key.
+
+If your key is restricted to a VPC, follow the [private DNS instructions](../start/digitalocean.md#private-inference-dns). Test one small exchange and confirm both the answer and its review.
+
 ## Estimate the cost
 
 Illustrative US dollar list rates checked 2026-12-29. Confirm current rates, region, caching, usage tier, prepaid balance, storage, taxes and limits before ordering services. An estimate for a model call covers only that call. A turn can also incur history, tools, follow-ups, title generation, safety review, retries or background work.

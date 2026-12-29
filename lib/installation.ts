@@ -11,7 +11,7 @@ import {
   type ModelRole,
   type ModelSettings,
 } from "./household-models";
-import { modelOptionAvailable, verifierConfig } from "./managed-config";
+import { inferenceRequirement, modelOptionAvailable, verifierConfig } from "./managed-config";
 
 export { webOrigin };
 
@@ -129,11 +129,10 @@ export function installation(
   const role = (job: ModelRole) => {
     const choice = selectedModel(models, job);
     if (!choice) return check("Choose a supported model for " + modelJobs[job].label);
+    if (job !== "project") return check(inferenceRequirement(inferenceRoute(choice), env));
     return check(
       !modelOptionAvailable(job, choice, env) &&
-        (job === "project"
-          ? "Unique lowercase UUID in SAMMY_MANAGED_MODEL_CONFIGS for the selected project model"
-          : inferenceRoute(choice).key),
+        "Unique lowercase UUID in SAMMY_MANAGED_MODEL_CONFIGS for the selected project model",
     );
   };
   const direct = check(!has("OPENAI_API_KEY") && "OPENAI_API_KEY");
