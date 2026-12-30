@@ -8,10 +8,28 @@
 2. Open **Connections**. Check the payer and setup for chat and family review. A configured key can still lack quota or permission. You can try the [offline demo](../start/demo.md) without a key.
 3. Under **Settings → Household tools**, leave optional tools off initially. These switches set the most any profile can do. If you see a suggested set, selecting it fills in the form. You can change the choices before saving.
 4. Under **Overview → Add profile**, enter a display name and separate sign-in. Start with a nickname. A preferred name, pronouns and an age range or birthday are optional. A range gives Sammy a starting vocabulary without collecting a birth date. Update ranges yourself as needed. A birthday updates age automatically. A member can still ask for a simpler or deeper explanation.
-5. Choose [Memory](memory.md). Expand **Quiet hours and tool access**. Confirm the clock and choices, then create the profile. In **Overview → Manage** check profile details, **Sign-in & account** and **Device**. Give the member their login privately.
+5. Review the [recommended profile settings](#recommended-profile-settings) beside **Memory**. Expand **Quiet hours and tool access**. Confirm the clock and choices, then create the profile. In **Overview → Manage** check profile details, **Sign-in & account** and **Device**. Give the member their login privately.
 6. Sign in separately as that member and try a harmless question. Check **Overview** as the owner after review. In a real installation, even this first message can incur charges.
 
 Household owners can open a profile, read messages and saved work, change credentials and use permitted connections. A member login stays within its own profile. Someone holding a paired handheld can speak as its profile.
+
+## Recommended profile settings
+
+Choose these when adding a profile. For an existing profile, open **Household → Parental controls**, select the person and find **Rules for …**. Each choice is optional. Explain the [data sent to providers](privacy.md) and check [costs](../operations/providers.md#estimate-the-cost) first.
+
+Here’s how the two choices look in a configured household. The offline demo keeps both off.
+
+![A profile with Automatic selected for Memory and Transcribe notes while recording switched on](../images/profile-settings.png)
+
+**Memory → Automatic.** We recommend this for conversations that build on each other. Sammy can learn a useful detail in passing, like “I play goalie,” and use it another day. Background checks use paid models. Choose **On request** if you want to ask for each change yourself, or **Off** to stop using saved facts. If Automatic is unavailable, check **Connections** and the [memory services](../operations/providers.md#memory-and-saved-notes).
+
+**Transcribe notes while recording.** We recommend this for quicker replies on a handheld. Audio already travels to your server while you hold the button. Turning this on lets OpenAI start transcription before you let go, even if you cancel the note. Leave it off to wait until release. Live calls and browser dictation have [separate recording rules](privacy.md#voice-and-recording).
+
+1. For a handheld, ask the operator to [configure voice and early transcription](../operations/providers.md#voice-and-dictation). Check **Connections**. Before enabling **Handheld voice** under **Settings → Household tools**, set it to **Keep off** for anyone who should not have it. Everyone set to **Follow household** inherits that grant.
+2. In the intended profile, check **Handheld voice → Follow household**. When both voice and early transcription are available, turn on **Transcribe notes while recording** beside **Memory**. The switch applies to this person only.
+3. Create the profile or choose **Save rules for …**. Reopen the rules to confirm your choices. [Check a saved fact](memory.md#check-a-fact-together) with the member. For a paired device, check the note setting under **Customize Sammy** and try a short fictional note.
+
+To stop automatic learning, select **On request** or **Off**. To stop early transcription, turn the switch off, even if it says it’s paused. Save the rules. These changes do not erase old messages or facts, or recall audio already sent.
 
 ## Change one person’s rules
 

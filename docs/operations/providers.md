@@ -85,7 +85,11 @@ Set applicable runtime variables on web and the background process, then restart
 
 ### Memory and saved notes
 
-[Memory](../household/memory.md) can use the extraction model and independent review for explicit requests as well as automatic learning. Enable only the requested mode on the profile. `SAMMY_AUTO_MEMORY=off` disables background learning across the installation. A saved note is a separate item. Test “Remember that I like examples about trains,” inspect the fact, remove it and confirm it stays gone. Use **Memory → Off** to stop using saved facts. Deletion is separate.
+1. Check **Household → Models**. Configure **Family content review** and choose DigitalOcean models for **Background memory** and **Memory review**. Provide the matching credentials on web and any separate worker. The [DigitalOcean setup](#digitalocean-open-models) covers all three roles.
+2. To offer **Automatic**, leave `SAMMY_AUTO_MEMORY` unset on both services. Restart after configuration changes. Check **Connections → Automatic memory**, then confirm background work runs on web or the separate worker.
+3. Recommend [Automatic for natural conversation](../household/controls.md#recommended-profile-settings). The owner chooses a mode per profile. Extraction and review are metered, including explicit requests. [Check a fictional fact](../household/memory.md#check-a-fact-together), remove it and confirm it stays gone. A saved note is a separate item.
+
+`SAMMY_AUTO_MEMORY=off` pauses background learning. Eligible messages on Automatic can queue and be processed later. To stop learning from new conversations, change the profile to **On request** or **Off** first. **Off** also stops using saved facts. Deletion is separate.
 
 ### Web search and pages
 
@@ -122,7 +126,14 @@ Use a fictional drawing. Verify it can be opened only by the appropriate member 
 
 Set `FAMILY_VOICE_ENABLED=1` and `OPENAI_API_KEY` on web. Review [the separate recording paths](../household/privacy.md#voice-and-recording). Choose **Browser dictation** or **Handheld voice** independently. Dictation creates an editable draft. Playing a new voice sample also uses a paid speech service.
 
-For a [dedicated device](../../firmware/README.md), enable new pairing with `DEVICE_PAIRING_ENABLED=1`. Test a short fictional note first. The default `SAMMY_NOTE_TRANSCRIPTION=file` waits until release before sending the recording to OpenAI. Streaming during capture needs both `live` and a profile grant. A Live call streams continuously. [The gateway guide](../development/voice.md) covers retries, timing and withdrawal.
+For a [handheld](../../firmware/README.md), set `DEVICE_PAIRING_ENABLED=1` on web to allow new pairings. Notes reach your server while recording. Leaving `SAMMY_NOTE_TRANSCRIPTION` unset or choosing `file` waits until release to send a valid note to OpenAI.
+
+For quicker replies, we recommend offering early transcription. It requires two choices.
+
+1. **Operator.** Review separate OpenAI charges and data handling. Set `SAMMY_NOTE_TRANSCRIPTION=live` on web, restart and check **Household → Connections → Early note transcription**. Existing opt-ins can resume when the service returns.
+2. **Owner.** [Allow handheld voice and turn on Transcribe notes while recording](../household/controls.md#recommended-profile-settings) for the intended profile. OpenAI can receive audio even if the note is canceled. Try a short fictional note. A retry with the complete recording can add a second transcription request.
+
+A live call streams continuously regardless of these choices. [The gateway guide](../development/voice.md) covers retries, timing and withdrawal.
 
 Turning off new pairing leaves already paired devices connected. Disconnect each unwanted binding. Disable the household tools, clear any optional streaming grants, remove voice settings and restart. Preserve a key that still serves an explicitly selected Direct role.
 

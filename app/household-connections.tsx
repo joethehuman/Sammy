@@ -84,8 +84,10 @@ export async function SetupGuide({
     ],
     [
       Boolean(first),
-      "Add a profile",
-      "Set up a separate sign-in, choose memory and check parental controls before sharing the login.",
+      first ? "Review profile settings" : "Add a profile",
+      settings.services.automatic.ready
+        ? "We recommend Automatic memory so Sammy can learn from conversation. Check parental controls before sharing the login."
+        : "Set up a separate sign-in, choose memory and check parental controls before sharing the login.",
       first ? householdAdminUrl("controls", first.id) : "#profiles",
     ],
     firstReply(),
@@ -159,7 +161,6 @@ export async function Connections({
     dateStyle: "medium",
     timeStyle: "short",
   });
-  const noteLive = settings.services.streamNotes.ready;
 
   return (
     <>
@@ -284,10 +285,17 @@ export async function Connections({
           <p>New pairing · {services.pairing.ready ? "Configured" : services.pairing.needs.join(", ")}</p>
           <p>
             Voice uses OpenAI Direct. Handheld notes reach your server while recording. By default, OpenAI
-            receives them after release.{" "}
-            {noteLive && "You can allow earlier transcription in each profile’s rules. "}
-            Live calls send audio continuously. Browser dictation sends a stopped recording.
+            receives them after release. Live calls send audio continuously. Browser dictation sends a stopped
+            recording.
           </p>
+          {services.devices.ready && (
+            <p>
+              Early note transcription ·{" "}
+              {services.streamNotes.ready
+                ? "Available. For quicker replies, choose Transcribe notes while recording in the rules for each profile with handheld voice. OpenAI can receive audio even if the note is canceled."
+                : "To offer this option, the operator must set SAMMY_NOTE_TRANSCRIPTION=live on the web service and restart it."}
+            </p>
+          )}
           <Link className="inline-link" href="/account/about/privacy">
             How household data is used <ArrowUpRight aria-hidden size={16} />
           </Link>

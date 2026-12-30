@@ -36,7 +36,7 @@ Open **Parental controls**. Check the name on **Rules for River** before making 
 
 ![Rules for River with an overnight schedule in UTC and memory off](../images/quiet-hours.png)
 
-Leave **Memory** off. In a configured household that stops reading and adding saved facts. Existing facts and chat history have separate [controls](memory.md).
+Leave **Memory** off in the demo. Once you connect providers, you can [see the recommended settings](controls.md#recommended-profile-settings) for learning from conversation and, on a handheld, starting transcription early. Existing facts and chat history have separate [controls](memory.md).
 
 Under **Access for River**, set **Web search & browsing** to **Keep off**. Choose **Save rules for River**. Even if the household enables browsing later, River keeps this restriction.
 

@@ -33,6 +33,9 @@ async function editHousehold(owner, river) {
   await river.goto("/account/about/privacy#operator");
   await river.getByText(longContact).waitFor();
   assert.ok(await river.evaluate(() => document.documentElement.scrollWidth <= 390));
+  // A hard navigation can interrupt route prefetches. WebKit reports those
+  // cancellations as page errors, so let this local page finish first.
+  await river.waitForLoadState("networkidle");
   await river.goto("/river/chat");
 }
 
@@ -74,6 +77,11 @@ async function instructions(owner, other) {
 async function parentalControls(owner, other) {
   await link(owner, "Parental controls").click();
   await owner.getByRole("heading", { name: "Rules for River", exact: true }).waitFor();
+  const memory = owner.getByRole("combobox", { name: "Memory", exact: true });
+  assert.equal(await memory.inputValue(), "off");
+  assert.equal(await memory.locator('option[value="automatic"]:disabled').count(), 1);
+  assert.equal(await owner.getByText(/recommend Automatic/).count(), 0);
+  assert.equal(await field(owner, "streamNotes").count(), 0);
   const guidance = field(owner, "guidance");
   const draft = "Give me time to try a math problem.";
   await guidance.fill(draft);
@@ -108,6 +116,8 @@ async function parentalControls(owner, other) {
 }
 
 async function profileSaves(owner, other) {
+  // The overview just became visible. Let its prefetches finish too.
+  await owner.waitForLoadState("networkidle");
   await owner.goto("/river?view=manage");
   await field(owner, "ageBand").selectOption({ label: "Under 8" });
   for (let i = 0; i < 2; i++) {
