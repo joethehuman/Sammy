@@ -15,6 +15,29 @@ Confirm these decisions with the operator. Reuse approvals they have already giv
 - **Exposure.** Confirm an internet-facing HTTPS sign-in page, public information pages, readiness and authenticated endpoints, including the Projects callback. Public registration stays off. Keep PostgreSQL restricted. Do not add real household information during verification.
 - **Source.** Use a GitHub repository the operator controls and [grant App Platform access](https://docs.digitalocean.com/products/app-platform/how-to/create-apps/) to just that repository. Preserve other grants. Keep automatic deploys off. Never publish a private fork to fix access.
 
+### Prepare your own repository
+
+If you already control the repository and its `main` branch contains the reviewed commit, continue to [check your tools](#check-your-tools). Otherwise, create an **empty** GitHub repository under your account. Choose private visibility for a household copy. Leave out the initial README, license and gitignore. Use the following commands in a fresh directory, replacing `OWNER/REPOSITORY` with that empty repository.
+
+```bash
+git clone --origin upstream --branch v0.1.0 https://github.com/joethehuman/Sammy.git
+cd Sammy
+git switch -c main
+git remote add origin https://github.com/OWNER/REPOSITORY.git
+git remote -v
+git rev-parse HEAD
+```
+
+Check that `origin` points to your new empty repository and `upstream` points to the original project. Compare the full commit ID with the [published release](https://github.com/joethehuman/Sammy/releases/tag/v0.1.0). Push only the reviewed source.
+
+```bash
+git push --set-upstream origin main
+```
+
+If GitHub refuses to create the included checks workflow, use a GitHub sign-in authorized to write workflows in your copy. Do not force a push. Keep [installation records](../operations/digitalocean-lifecycle.md), credentials and backups outside Git even in a private repository. Check the Actions settings and included runner minutes before opening pull requests in a private copy. Grant App Platform access to **your copy**. Later, review a new release before updating `main` and follow [the upgrade guide](../operations/upgrade.md).
+
+### Check your tools
+
 Use Bash from the repo root, [Node and pnpm](prerequisites.md#1-node-and-pnpm), Git, a recent authenticated [doctl](https://docs.digitalocean.com/reference/doctl/how-to/install/), jq, curl 7.76 or newer, OpenSSL and Python 3. Start a clean shell without `.env.local`, inherited app settings or DigitalOcean token overrides. Keep tracing and verbose HTTP logging off. For an offline recovery test, install [PostgreSQL tools](prerequisites.md#2-postgresql-tools) matching the major version you provision.
 
 Run [`doctl auth list`](https://docs.digitalocean.com/reference/doctl/reference/auth/list/) and set `do_context` to the operator-approved login. The commands below specify this context on every request, including database token reads. This leaves the machine’s default login unchanged. If the account check returns 401, confirm or renew that login with the operator. Only use the authorized login.

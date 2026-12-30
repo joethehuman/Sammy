@@ -10,6 +10,13 @@ Sammy is a self-hosted AI companion for one household. Ask a question in a brows
 
 ## Try it locally
 
+For a reproducible demo, start with [Sammy 0.1.0](CHANGELOG.md). If you already have a checkout, run the demo from its root.
+
+```sh
+git clone --branch v0.1.0 --single-branch https://github.com/joethehuman/Sammy.git
+cd Sammy
+```
+
 **With Docker and Compose** on this computer, run one command from the checkout. See [Docker setup and cleanup](docs/start/demo.md#start-with-docker). The first build downloads an image and packages.
 
 ```sh
@@ -36,7 +43,7 @@ The demo uses the real app with a scripted science answer and simulated reviews.
 
 The [DigitalOcean guide](docs/start/digitalocean.md) takes a developer or coding agent from a fresh checkout to a household with reviewed chat, memory, parental controls, Projects, a worker, an isolated file verifier and private storage. It uses DigitalOcean-hosted DeepSeek models. You need a funded account, repository access and a team with the required Harness permissions. See [costs](docs/operations/providers.md#estimate-the-cost) and [what leaves your server](docs/household/privacy.md) first.
 
-Open your copy of this repository in Codex or Claude Code and try this request.
+Open this repository in Codex or Claude Code and try this request. For deployment, use a [copy you control](docs/start/digitalocean.md#prepare-your-own-repository) so you choose when to update.
 
 > Deploy Sammy into a new project in my DigitalOcean account. Use DigitalOcean-hosted open models, enable Projects and all related functionality, and verify the installation. Follow the repository documentation. Ask me for any necessary credentials or approvals.
 
@@ -81,7 +88,7 @@ Read the [architecture map](ARCHITECTURE.md) to follow an answer from a sign-in 
 
 - [Change the shared character](scripts/character/README.md), [add a tool](docs/development/tool.md) or [add a model](docs/development/model.md).
 - [Change the schema](docs/development/database.md) and [choose focused tests](docs/development/testing.md).
-- Check the [configuration reference](docs/operations/configuration.md), [contribution guide](CONTRIBUTING.md) and [changes](CHANGELOG.md).
+- Check the [configuration reference](docs/operations/configuration.md), [contribution guide](CONTRIBUTING.md) and [release history](CHANGELOG.md).
 
 ## License and support
 
