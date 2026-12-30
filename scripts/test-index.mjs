@@ -28,7 +28,13 @@ const subjects = {
     "lib/family-publication",
     "lib/prepared-family-review",
   ],
-  models: ["lib/usage-pricing", "lib/direct-primary", "lib/managed-provider", "lib/delegation-reliability"],
+  models: [
+    "lib/usage-pricing",
+    "lib/direct-primary",
+    "lib/inference-transport",
+    "lib/managed-provider",
+    "lib/delegation-reliability",
+  ],
   memory: ["lib/automatic-memory", "lib/conversation-recall", "lib/note-reference"],
   tools: [
     "lib/conversation-research",
