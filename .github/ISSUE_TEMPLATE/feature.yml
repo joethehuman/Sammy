@@ -5,7 +5,7 @@ body:
     attributes:
       value: |
         Use fictional examples only. Keep all screenshots, private details, logs, credentials
-        and reports of security or privacy issues out of this form. See SECURITY.md for private reports.
+        and reports of security or privacy issues out of this form. [Report a vulnerability privately](https://github.com/joethehuman/Sammy/security/advisories/new).
   - type: textarea
     id: goal
     attributes:

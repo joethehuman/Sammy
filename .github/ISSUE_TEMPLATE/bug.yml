@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Security or privacy concern?** Stop here. Follow SECURITY.md in the repository.
+        **Security or privacy concern?** [Report it privately](https://github.com/joethehuman/Sammy/security/advisories/new).
         For other bugs, use only fictional details. Leave out screenshots, recordings,
         credentials, real people, message text, device IDs, URLs, logs and database exports.
   - type: input
