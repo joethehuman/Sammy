@@ -23,7 +23,7 @@ For a [separate worker](../start/digitalocean.md#optional-separate-worker), enab
 
 ## 2. Create a helper configuration and an isolated verifier
 
-For DigitalOcean open models, use the [restricted app key](providers.md#use-a-restricted-digitalocean-key) for Flash. In the DigitalOcean control panel create a **separate [model access key](https://docs.digitalocean.com/products/inference/how-to/manage-model-access-keys/)** for `deepseek-v4-pro-0813` only. Choose **No VPC network** for this key. [Harness cannot use VPC-restricted model keys](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/details/limits/). The web app and worker can keep their VPC restriction.
+For DigitalOcean open models, use the [restricted app key](providers.md#use-a-restricted-digitalocean-key) for Flash. In the DigitalOcean control panel create a **separate [model access key](https://docs.digitalocean.com/products/inference/how-to/manage-model-access-keys/)** with `deepseek-v4-pro-0813` as its only foundation model. [Check router access separately](providers.md#digitalocean-open-models). Choose **No VPC network** for this key. [Harness cannot use VPC-restricted model keys](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/details/limits/). The web app and worker can keep their VPC restriction.
 
 The [helper template](../../infra/managed/project.yaml) uses the OpenAI-compatible slot `OPENAI_API_KEY` for either provider. On the DigitalOcean path, fill the slot with the **DigitalOcean** helper key. Leave the app’s `OPENAI_API_KEY` unset.
 
@@ -58,18 +58,18 @@ NODE
 
 Check both callback URLs and the allowed host list. Leave `FAMILY_MCP_TOKEN` set to `unbound-project`. Use only `family` for MCP and only the inference and callback hosts in the [egress list](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/concepts/egress/). The platform can also allow its own infrastructure hosts. Keep [verifier.yaml](../../infra/managed/verifier.yaml) at `harness: none` and `egress: []`. For a different provider, update all fields in its row above and use a key for that provider.
 
-**The next commands create remote resources.** Verify the active `doctl` team. Choose [team-unique names](https://docs.digitalocean.com/reference/doctl/reference/harness-runtime/config/create/) for these immutable configurations. Point `HELPER_KEY_FILE` to a protected temporary file containing only the helper key, or replace the input redirection with a pipe from a secret manager. Keep credential values out of YAML, arguments and logs.
+**The next commands create remote resources.** Keep `do_context` set to [the verified operator login](../start/digitalocean.md#1-check-the-account-and-source). Choose [team-unique names](https://docs.digitalocean.com/reference/doctl/reference/harness-runtime/config/create/) for these immutable configurations. Point `HELPER_KEY_FILE` to a protected temporary file containing only the helper key, or replace the input redirection with a pipe from a secret manager. Keep credential values out of YAML, arguments and logs.
 
 ```bash
-helper_id=$(doctl --http-retry-max 0 harness-runtime config create --name "$helper_name" \
+helper_id=$(doctl --context "${do_context:?}" --http-retry-max 0 harness-runtime config create --name "$helper_name" \
   --spec "$private_dir/project.yaml" --secret OPENAI_API_KEY=- \
   --format ID --no-header < "${HELPER_KEY_FILE:?}")
 ```
 
-Record the returned UUID privately, then remove the temporary key file. On timeout or missing ID for either command, find the exact name with `doctl harness-runtime config list` before retrying. Confirm helper creation before continuing.
+Record the returned UUID privately, then remove the temporary key file. On timeout or missing ID for either command, find the exact name with `doctl --context "${do_context:?}" harness-runtime config list` before retrying. Confirm helper creation before continuing.
 
 ```bash
-verifier_id=$(doctl --http-retry-max 0 harness-runtime config create --name "$verifier_name" \
+verifier_id=$(doctl --context "${do_context:?}" --http-retry-max 0 harness-runtime config create --name "$verifier_name" \
   --spec "$private_dir/verifier.yaml" --format ID --no-header)
 ```
 
@@ -147,16 +147,26 @@ Confirm costs and data transfer for one fictional project. In [Parental controls
 | Permissions | Signed-out visitors and the second member cannot open the same download. Revoke the first profile’s permission and verify it cannot start another project. Existing approved files can remain readable. Restore only intended grants. |
 | Cleanup | Capture both session IDs as described below. Check worker logs for `sandbox_removed`. Confirm both sessions were destroyed, including retries. Investigate outstanding `cleanup_error` or `cleanup_retry` events before declaring success. |
 
-While the test runs, [filter sessions](https://docs.digitalocean.com/reference/doctl/reference/harness-runtime/list/) by these two configuration IDs. Keep just the session IDs for this trial window in your private record.
+While the test runs, [list sessions for each configuration](https://docs.digitalocean.com/reference/doctl/reference/harness-runtime/config/list-sessions/). Save the IDs for this trial window in the private record. Include retried sessions.
 
 ```bash
-doctl harness-runtime list --format SessionID,ConfigID,Status,CreatedAt --no-header | \
-  awk -v h="${helper_id:?}" -v v="${verifier_id:?}" '$2 == h || $2 == v'
+for config_id in "${helper_id:?}" "${verifier_id:?}"; do
+  doctl --context "${do_context:?}" harness-runtime config list-sessions "$config_id" \
+    --format SessionID,ConfigID,Status,CreatedAt --no-header
+done
 ```
 
-After cleanup, check each ID with [`GET /v2/harness-runtime/sessions/{session_id}`](https://docs.digitalocean.com/reference/api/reference/harness-runtime/). Expect `SESSION_STATUS_DESTROYED` or confirmed removal. A single empty list page is inconclusive.
+After cleanup, check each saved ID with `doctl --context "${do_context:?}" harness-runtime show "$session_id" --format SessionID,ConfigID,Status` or [the session API](https://docs.digitalocean.com/reference/api/reference/harness-runtime/). Expect a destroyed session or confirmed removal. Follow pagination if needed. A single empty list page is inconclusive.
 
-A CSV tests delivery. A one-page PDF can exercise visual review. Both skip the [independent workbook and game verifier](../../lib/workspace-task.ts).
+A CSV tests delivery. CSVs and PDFs skip the [independent workbook and game verifier](../../lib/workspace-task.ts).
+
+### Preview review
+
+Ask for a separate one-page PDF with a title, short explanation and labeled diagram. Confirm `artifact_checked` for `pdf` and `inference` with `stage=visual_review` on the intended model. Read the review outcome and the message that accompanied the file.
+
+- `allowed` permits delivery. For `qualified_draft` the file may be delivered only with the [reviewed limitation](../../lib/project-delivery.ts). Record the qualification when reporting the test.
+- If the reviewer withholds the file, check its reason and any revision attempts. Keep the review in place.
+- Open the download and inspect the full page for readability, correct labels, missing content and overlap. Verify that the second member cannot download it and the helper session was destroyed.
 
 ## Diagnose a stalled project
 

@@ -8,17 +8,27 @@ Installations answer three different questions.
 - **Household permission.** Open **Household → Connections** for the saved choices, **Models** for routing and **Settings → Household tools** for permissions. [Parental controls](../household/controls.md) can narrow a grant for one person. Never put a provider credential in a system prompt.
 - **Actual service.** A configured key may lack access, credit, quota or data approval. Recent recorded activity can belong to several jobs sharing a model. Only a deliberate trial tests the connection. Review [privacy and provider eligibility](../household/privacy.md) first. Use invented names and questions.
 
-## First real answer
+## Default web settings
+
+For the [DigitalOcean open-model deployment](#digitalocean-open-models), keep the restricted keys and saved model choices. Go to [First real answer](#first-real-answer) to check them.
 
 1. Finish [web setup](../start/web.md). Open **Models** and check **Sammy** and **Family content review**. The defaults use GPT-6.1 Terra and DeepSeek V4.1 Flash through DigitalOcean. Chat titles also default to Flash. Keep the additional services off.
 2. Create a dedicated [DigitalOcean model access key](https://docs.digitalocean.com/products/inference/how-to/manage-model-access-keys/) with access to the selected models. Set a budget and review actual funding. Inject the key as `DO_INFERENCE_API_KEY` in the runtime environment. Keep it out of build and migration jobs.
 3. Restart web and any separate worker. Run `pnpm run doctor --database --require-default-chat` for the default setup. Check **Connections** for the actual selections. If one says **Setup required**, identify the missing role before changing any provider.
-4. After authorizing the [cost](#estimate-the-cost), sign in as a fictional member. Ask “Why can we see the Moon during the day?” and then “What should I look for tomorrow?” Confirm that the question and reviewed reply persist after a restart. Check **Getting started** for **Reviewed reply saved**. It needs successful reviews of a typed question and its final streamed answer on the same exchange. A visible answer during a review outage, an earlier unverified exchange or a refusal cannot complete this step. A past success does not verify a newly selected provider. Confirm that another member cannot open that conversation.
-5. If the answer fails, inspect the stage, route and status using [diagnostics](diagnostics.md). Avoid retrying a batch. A 429 at the reviewer can have a different cause from a 429 at the answering model.
 
-**OpenAI Direct.** Use a separate [OpenAI API project](https://help.openai.com/en/articles/9186755-managing-your-work-in-the-api-platform-with-projects) with a restricted service key and suitable limits. Set `OPENAI_API_KEY` on the processes that make those requests. An owner must explicitly select the Direct options. The same model name may be available through different providers. Check both the model and the provider on every role. Direct inference uses OpenAI billing even when DigitalOcean hosts the computer.
+## OpenAI Direct
+
+Use a separate [OpenAI API project](https://help.openai.com/en/articles/9186755-managing-your-work-in-the-api-platform-with-projects) with a restricted service key and suitable limits. Set `OPENAI_API_KEY` on the processes that make those requests. An owner must explicitly select the Direct options. The same model name may be available through different providers. Check both the model and the provider on every role. Direct inference uses OpenAI billing even when DigitalOcean hosts the computer.
 
 The default doctor can report missing DigitalOcean settings when the owner has selected a different route. Check the saved roles in the app. Memory extraction and memory review need DigitalOcean. Test each role you intend to enable on your own account. Missing or retired selections can require an owner to choose a replacement. Do that before the next attempt. Avoid modifying the database by hand.
+
+## First real answer
+
+Use the settings you just saved. In **Connections**, confirm the expected model and provider for Sammy and Family content review.
+
+1. After authorizing the [cost](#estimate-the-cost), sign in as a fictional member. Ask “Why can we see the Moon during the day?” and then “What should I look for tomorrow?” Check for a relevant follow-up and a saved conversation after the next planned restart.
+2. Check **Getting started** for **Reviewed reply saved**. It needs successful reviews of a typed question and its final streamed answer on the same exchange. A visible answer during a review outage, an earlier unverified exchange or a refusal cannot complete this step. A past success does not verify a newly selected provider. Confirm that another member cannot open that conversation.
+3. If the answer fails, inspect the stage, route and status using [diagnostics](diagnostics.md). Avoid retrying a batch. A 429 at the reviewer can have a different cause from a 429 at the answering model.
 
 ## Use a restricted DigitalOcean key
 
@@ -40,8 +50,10 @@ Use this set for the [DigitalOcean deployment](../start/digitalocean.md). It run
 | Project helper | `deepseek-v4-pro-0813` | Project work |
 | Isolated verifier | None | Independent workbook and game validation |
 
-1. Create a [model access key](https://docs.digitalocean.com/products/inference/how-to/manage-model-access-keys/) for Flash only. Choose the app VPC. Set `DO_INFERENCE_API_KEY`, `DO_INFERENCE_MODELS=deepseek-v4.1-flash` and [private DNS](../start/digitalocean.md#private-inference-dns) for web and worker.
-2. Create a separate key restricted to the Pro model. Choose **No VPC network** because [Harness computers cannot use VPC-scoped keys](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/details/limits/). Supply this key only at [helper creation](projects.md#2-create-a-helper-configuration-and-an-isolated-verifier). The model endpoint is DigitalOcean even though the helper uses an OpenAI-compatible secret name.
+**Check both permission tabs.** DigitalOcean lists foundation models and inference routers separately. This installation calls the two named models directly, with no router or batch inference. After creating each [model access key](https://docs.digitalocean.com/products/inference/how-to/manage-model-access-keys/), verify the saved **Models**, **Routers** and **VPC** columns. Leaving every router unchecked can still produce **All routers**. Treat that as permission to submit inference through the team’s routers. Get the operator’s approval before using a key with broader access than intended. The app’s allowlist cannot narrow a stolen key. A scope or VPC change requires a new key.
+
+1. Create the app key with Flash as its only foundation model. Choose the app VPC. Set `DO_INFERENCE_API_KEY`, `DO_INFERENCE_MODELS=deepseek-v4.1-flash` and [private DNS](../start/digitalocean.md#private-inference-dns) for web and worker.
+2. Create a separate key with Pro as its only foundation model. Choose **No VPC network** because [Harness computers cannot use VPC-scoped keys](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/details/limits/). Supply this key only at [helper creation](projects.md#2-create-a-helper-configuration-and-an-isolated-verifier). The model endpoint is DigitalOcean even though the helper uses an OpenAI-compatible secret name.
 3. Save all nine roles above. Keep image generation, voice, dictation, pairing, web research, external accounts and billing connections off for this configuration. Preview review is separate from image generation. An unavailable image choice may remain visible.
 4. Check **Connections** as owner and the real exchange described in [First real answer](#first-real-answer). The command-line doctor checks the catalog defaults, including models outside this key. Run it without `--require-default-chat`. Verify the selected jobs through saved settings, recent activity and an approved project. Investigate a missing model or different payer before proceeding.
 

@@ -23,6 +23,8 @@ Selected material can reach the configured model and review providers. A project
 
 Saved artwork attached by Sammy keeps its image permission requirement during revisions and retries. A member can still upload an ordinary file, including a picture, with **Projects & files**. To prevent both kinds of sharing, turn off **Projects & files** and **Image creation & editing**.
 
+Sammy can share a draft with a note about a limitation. Read the note and open the file before relying on it. If something needs fixing, select that file and describe the change. A reviewer can also withhold a result.
+
 If you withdraw access during work, Sammy stops affected requests. Switching the tool back on does not resume a canceled job. Start a fresh request. Changing a permission during review or copying can also require a retry. A handheld call may end to clear its active context. Unrelated browser work, such as a forecast for a typed city, can continue when web search is turned off. A setting change cannot recall data already sent or reverse charges already incurred.
 
 ## Restore an earlier version or keep two copies

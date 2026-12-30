@@ -15,18 +15,28 @@ Confirm these decisions with the operator. Reuse approvals they have already giv
 - **Exposure.** Confirm an internet-facing HTTPS sign-in page, public information pages, readiness and authenticated endpoints, including the Projects callback. Public registration stays off. Keep PostgreSQL restricted. Do not add real household information during verification.
 - **Source.** Use a GitHub repository the operator controls and [grant App Platform access](https://docs.digitalocean.com/products/app-platform/how-to/create-apps/) to just that repository. Preserve other grants. Keep automatic deploys off. Never publish a private fork to fix access.
 
-Use Bash from the repo root, [Node and pnpm](prerequisites.md#1-node-and-pnpm), Git, a recent authenticated [doctl](https://docs.digitalocean.com/reference/doctl/how-to/install/), jq, curl, OpenSSL and Python 3. Use a clean environment without inherited application settings or `.env.local`. Pick the intended `doctl` context for **every** call, including token reads, and check the team. Use `--context NAME` on each invocation if the active login is for a different team. Keep tracing and verbose HTTP logging off.
+Use Bash from the repo root, [Node and pnpm](prerequisites.md#1-node-and-pnpm), Git, a recent authenticated [doctl](https://docs.digitalocean.com/reference/doctl/how-to/install/), jq, curl 7.76 or newer, OpenSSL and Python 3. Start a clean shell without `.env.local`, inherited app settings or DigitalOcean token overrides. Keep tracing and verbose HTTP logging off. For an offline recovery test, install [PostgreSQL tools](prerequisites.md#2-postgresql-tools) matching the major version you provision.
+
+Run [`doctl auth list`](https://docs.digitalocean.com/reference/doctl/reference/auth/list/) and set `do_context` to the operator-approved login. The commands below specify this context on every request, including database token reads. This leaves the machine’s default login unchanged. If the account check returns 401, confirm or renew that login with the operator. Only use the authorized login.
 
 ```bash
 set +x
 set -o pipefail
 umask 077
-doctl account get -o json | jq 'if type=="array" then .[0] else . end | {team:.team.name,status}'
-doctl harness-runtime config create --help
+do_context=YOUR_AUTHORIZED_CONTEXT
+doctl --context "${do_context:?}" account get -o json |
+  jq -e 'if type=="array" then .[0] else . end | {team:.team.name,status}'
+```
+
+Check that the name matches the intended team and its status is `active`. Confirm the same team in the control panel before creating keys or storage. Keep this Bash session for the following guides.
+
+```bash
+doctl --context "${do_context:?}" harness-runtime config create --help
 git status --short
 reviewed_sha=$(git rev-parse HEAD)
 git ls-remote origin refs/heads/main
 pnpm install --frozen-lockfile
+pnpm run check:offline setup models
 private_dir=$(mktemp -d "${TMPDIR:-/tmp}/sammy.XXXXXXXX")
 ```
 
@@ -45,33 +55,36 @@ app_region=nyc
 region=nyc1
 db_name="$install_name-pg"
 bucket="$install_name-media"
-doctl apps list-regions
-doctl databases options regions --engine pg
-doctl databases options slugs --engine pg
+doctl --context "${do_context:?}" apps list-regions
+doctl --context "${do_context:?}" databases options regions --engine pg
+doctl --context "${do_context:?}" vpcs list -o json |
+  jq -r --arg r "${region:?}" 'any(.[]; .region==$r and .default==true)'
 ```
+
+**First use of a datacenter.** The last check prints whether the selected region has a default network. If it prints `false`, confirm in the control panel. [DigitalOcean makes the first VPC in a region its default](https://docs.digitalocean.com/reference/api/reference/vpcs/). With the team owner’s agreement, create a permanent regional default first or choose a region with one. Keep the default separate from the dedicated Sammy network so teardown can leave shared infrastructure alone.
 
 The following [creates a project](https://docs.digitalocean.com/reference/doctl/reference/projects/create/) and a [dedicated VPC](https://docs.digitalocean.com/reference/doctl/reference/vpcs/create/). Keep all existing resources in their original locations.
 
 ```bash
-project_id=$(doctl --http-retry-max 0 projects create --name "$install_name" \
+project_id=$(doctl --context "${do_context:?}" --http-retry-max 0 projects create --name "$install_name" \
   --purpose "Household application" --environment Staging --format ID --no-header)
-doctl projects get "${project_id:?}" -o json | jq -e --arg id "$project_id" --arg name "$install_name" '
+doctl --context "${do_context:?}" projects get "${project_id:?}" -o json | jq -e --arg id "$project_id" --arg name "$install_name" '
   if type=="array" then .[0] else . end | .id==$id and .name==$name and .is_default==false'
 ```
 
 Require `true` before continuing. A VPC is a team resource, tracked separately from the project.
 
 ```bash
-doctl --http-retry-max 0 vpcs create --name "$install_name-net" --region "$region" \
+doctl --context "${do_context:?}" --http-retry-max 0 vpcs create --name "$install_name-net" --region "$region" \
   -o json > "$private_dir/network.json"
 vpc_id=$(jq -er 'if type=="array" then .[0] else . end | .id' "$private_dir/network.json")
-vpc_cidr=$(doctl vpcs get "${vpc_id:?}" -o json | jq -er \
+vpc_cidr=$(doctl --context "${do_context:?}" vpcs get "${vpc_id:?}" -o json | jq -er \
   --arg id "$vpc_id" --arg name "$install_name-net" --arg region "$region" '
   if type=="array" then .[0] else . end |
   select(.id==$id and .name==$name and .region==$region and .default!=true) | .ip_range')
 ```
 
-Require a nonempty CIDR for this dedicated network. If the provider designates the network as the regional default, stop and choose a dedicated nondefault network. Preserve the default.
+Require a nonempty CIDR for this dedicated network. If it became the regional default, leave it intact. Verify it with the operator, choose a second unique VPC name for both commands in this block and repeat only this network step. Preserve the project ID.
 
 ### Private inference DNS
 
@@ -86,8 +99,13 @@ The draft below supplies `DO_INFERENCE_VPC_DNS` only to web and worker. The endp
 ## 3. Prepare the database and keys
 
 1. Use a fixed approved public IPv4 for a temporary setup window or a trusted machine inside the dedicated VPC. Follow [managed PostgreSQL](../operations/managed-postgres.md#create-the-cluster) through **Check the roles** in this shell. Keep `db_id`, the approved administration path and the resulting files for setup. Use the private database host for every deployed component. The migration job owns the schema. Web and worker use `sammy_web`, which has restricted grants and row security.
-2. [Create a Standard Spaces bucket](https://docs.digitalocean.com/products/spaces/how-to/create/) named `$bucket` in the chosen region **and the newly created project**. Leave listing restricted, objects private and CDN off. Create a [limited key](https://docs.digitalocean.com/products/spaces/how-to/manage-access/) with read, write and deletion access to this bucket alone. Store the ID and secret separately. Confirm the bucket region slug before using it below.
-3. Create the [Flash key](../operations/providers.md#digitalocean-open-models) in the control panel for this VPC. Keep the Pro helper key separate. Account owners can grant access or transfer credentials via a secure prompt. Never ask for a key in chat. Generate `BETTER_AUTH_SECRET` once, store it with the [recovery material](../operations/backup.md) and reuse the same value across all components and future releases.
+2. In the control panel, [create a Standard Spaces bucket](https://docs.digitalocean.com/products/spaces/how-to/create/) named `$bucket` in the chosen region **and the newly created project**. Leave listing restricted, objects private and CDN off. Use [a limited key](https://docs.digitalocean.com/products/spaces/how-to/manage-access/) with **Read/Write/Delete** for objects in this bucket alone. Creating the bucket in the control panel avoids issuing a team-wide S3 key. Keep the key ID and secret in the operator’s secret manager. Confirm the bucket region slug before using it below.
+3. Create the [Flash key](../operations/providers.md#digitalocean-open-models) in the control panel for this VPC. Keep the Pro helper key separate. Use a different name for each installation and role.
+4. Generate `BETTER_AUTH_SECRET` once, store it with the [recovery material](../operations/backup.md) and reuse the same value across all components and future releases.
+
+**Agent handoff.** DigitalOcean creates [model access keys](https://docs.digitalocean.com/products/inference/how-to/manage-model-access-keys/) in the control panel and shows each secret once. If the agent cannot use that panel securely, give the operator the team, key names, exact models, [router restrictions](../operations/providers.md#digitalocean-open-models), VPC choices and secret-manager destinations. Ask for confirmation when the entries are ready. Never ask for the values in chat or substitute a full-access token.
+
+Before dismissing a one-time secret, confirm the expected entry exists in the secret manager without printing it. If transfer fails and the value is lost, check for consumers and revoke only the unused key you just created before replacing it.
 
 The example below reads single-line secrets from files. Have your secret manager write `flash.key`, `spaces.id` and `spaces.key` under `$private_dir` with mode 600. Use `openssl rand -hex 32 > "$private_dir/auth.key"` only once for this new household. Preserve the original outside the temporary directory. Keep the helper key, session token, database administrator and owner sign-in credentials out of these four files.
 
@@ -123,7 +141,7 @@ for (const c of [web, worker]) {
 console.log(JSON.stringify(spec))
 NODE
 node scripts/hosting.mjs draft "$draft"
-doctl apps spec validate --schema-only "$draft" >/dev/null
+doctl --context "${do_context:?}" apps spec validate --schema-only "$draft" >/dev/null
 ```
 
 Check the [draft](../../scripts/hosting.mjs) and [local schema](https://docs.digitalocean.com/reference/doctl/reference/apps/spec/validate/) before injecting credentials. Require the separate worker result. Confirm every source, VPC, region, bucket name and resolver, plus the worker’s bundle command. Keep `SAMMY_DO_INGRESS=1` and the public listener only behind App Platform ingress. Use the following filter to fill this draft with **runtime-only** component credentials. Do not display its output.
@@ -147,7 +165,7 @@ Confirm the migration login appears only on `migrate`. Web and worker must both 
 
 ```bash
 test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$reviewed_sha" &&
-  app_id=$(doctl --http-retry-max 0 apps create --project-id "${project_id:?}" \
+  app_id=$(doctl --context "${do_context:?}" --http-retry-max 0 apps create --project-id "${project_id:?}" \
     --spec "$private_dir/create.json" --format ID --no-header)
 ```
 
@@ -155,7 +173,7 @@ Record `app_id`. Delete the populated draft after preserving recovery secrets. W
 
 ```bash
 sammy_app_record() {
-  doctl apps get "${app_id:?}" -o json | jq -e \
+  doctl --context "${do_context:?}" apps get "${app_id:?}" -o json | jq -e \
     --arg a "$app_id" --arg p "$project_id" --arg v "$vpc_id" --arg r "$app_region" \
     --arg src "$source_repo" --arg name "$install_name" '
     if type=="array" then .[0] else . end |
@@ -166,7 +184,7 @@ sammy_app_record() {
 }
 sammy_app_record | node scripts/hosting.mjs egress "$vpc_id" > "$private_dir/egress.txt"
 BETTER_AUTH_URL=$(sammy_app_record | jq -er '.default_ingress | select(startswith("https://")) | rtrimstr("/")')
-doctl projects resources list "$project_id" --format URN
+doctl --context "${do_context:?}" projects resources list "$project_id" --format URN
 ```
 
 Never run `sammy_app_record` unfiltered. Confirm exactly `do:app:$app_id`, `do:dbaas:$db_id` and `do:space:$bucket`. Check the resolved `${APP_URL}` matches `BETTER_AUTH_URL` on all components. Use that exact origin without a path for owner setup and project tools.
@@ -176,17 +194,29 @@ Never run `sammy_app_record` unfiltered. Confirm exactly `do:app:$app_id`, `do:d
 Use these checks now and after every change. An older revision can still answer during a failed rollout. Select the exact attempted deployment from the history and set `deployment_id`. Expect it to finish as `ACTIVE` and become the current release.
 
 ```bash
-doctl apps list-deployments "$app_id" --format ID,Phase,Created
+doctl --context "${do_context:?}" apps list-deployments "$app_id" --format ID,Phase,Created
 sammy_app_record | jq -e --arg release "${deployment_id:?}" '
   .active_deployment.id==$release and .in_progress_deployment==null and .pending_deployment==null'
-doctl apps get-deployment "$app_id" "$deployment_id" -o json |
+doctl --context "${do_context:?}" apps get-deployment "$app_id" "$deployment_id" -o json |
   node scripts/hosting.mjs deployment "$reviewed_sha" --worker
-doctl apps logs "$app_id" migrate --deployment "$deployment_id" --type deploy |
+doctl --context "${do_context:?}" apps logs "$app_id" migrate --deployment "$deployment_id" --type deploy |
   grep -E 'Sammy database migrations applied through|Runtime grants applied'
 curl -fsS "${BETTER_AUTH_URL:?}/api/ready"
 ```
 
-Require `true`, matching web, worker and migration commits, a successful pre-deploy job through the last [migration](../../db/), runtime grants and HTTP 200 with `{"status":"ready"}`. Confirm `worker_started` in worker logs. In each component’s runtime console, run `node --import tsx scripts/doctor.ts --database` on web and worker. Check Node, web settings, restricted database and schema. Check guest bundles on the worker. The doctor checks default models, which differ from the [saved selections](../operations/providers.md#digitalocean-open-models) below. Never substitute owner credentials to repair readiness.
+Require `true`, matching web, worker and migration commits, a successful pre-deploy job through the last [migration](../../db/), runtime grants and HTTP 200 with `{"status":"ready"}`. Confirm `worker_started` in worker logs for this deployment.
+
+From a private interactive terminal, [open the deployed web console](https://docs.digitalocean.com/reference/doctl/reference/apps/console/). Run the same check again with `component=worker`. Never print the environment.
+
+```bash
+component=web
+doctl --context "${do_context:?}" apps console "${app_id:?}" "${component:?}" --deployment "${deployment_id:?}"
+```
+
+**Inside that console**, run `node --import tsx scripts/doctor.ts --database`, then `exit`. Require **OK** for Web settings, Node.js and Restricted database and schema on both services. Never substitute owner credentials to repair readiness.
+
+- In the separate-worker layout, **Missing project bundles here** on web is expected once Projects is connected. It is a deployment error on the worker.
+- The doctor reports catalog defaults. For the restricted Flash key, check the [saved choices](../operations/providers.md#digitalocean-open-models) and live requests before drawing conclusions from a default model warning.
 
 If a migration failed, inspect that job’s private logs, verify TLS, roles and network rules, and fix the cause. Retry only a confirmed failed release with no pending deployment, using the [release procedure](../operations/digitalocean-lifecycle.md#release-a-new-commit). A retry can incur charges.
 
@@ -207,7 +237,7 @@ sammy_pg_initial_rules
 
 Require a successful owner receipt. Repeating setup for the same address preserves its password. If another owner exists, check the destination. Now [trust only the app](../operations/managed-postgres.md#trust-only-the-app) using `egress.txt`. Confirm there is no remaining setup IP or subnet rule and check readiness again. Remove transient database URLs when no longer needed. Keep [recovery secrets](../operations/backup.md) separately.
 
-Sign in as owner at `$BETTER_AUTH_URL/sign-in`. Confirm the time zone. Check [system instructions](../household/sammy.md), [parental controls](../household/controls.md) and [review behavior](../household/reviews.md). Create two fictional members. Keep Projects off for the second member. Before sending any message, select [Flash for app-side roles](../operations/providers.md#digitalocean-open-models). Check the first reviewed exchange using [these steps](../operations/providers.md#first-real-answer). Leave unconfigured image choices alone.
+Sign in as owner at `$BETTER_AUTH_URL/sign-in`. Confirm the time zone. Check [system instructions](../household/sammy.md), [parental controls](../household/controls.md) and [review behavior](../household/reviews.md). Create two fictional members. Keep Projects off for the second member. Before sending any message, select [Flash for the eight app-side roles](../operations/providers.md#digitalocean-open-models). Keep image generation off. Choose the helper in step 6. [Verify a reviewed exchange](../operations/providers.md#first-real-answer) using the saved choices.
 
 ## 6. Connect Projects
 
@@ -231,7 +261,7 @@ jq -e --arg h "${helper_id:?}" --arg v "${verifier_id:?}" --rawfile token "$priv
     (.type!="SECRET" or (.scope=="RUN_TIME" and (.value|startswith("EV[")))))) |
   .services[] |= connect | .workers[] |= connect
 ' "$private_dir/live.json" > "$private_dir/connected.json"
-doctl apps spec validate --schema-only "$private_dir/connected.json" >/dev/null 2>&1
+doctl --context "${do_context:?}" apps spec validate --schema-only "$private_dir/connected.json" >/dev/null 2>&1
 ```
 
 Require a successful schema check. Inspect only a redacted copy on failure. Verify no concurrent changes and no unrelated edits. Stop on a mismatch. Use [`--update-sources`](https://docs.digitalocean.com/reference/doctl/reference/apps/update/) when updating configuration and source together. A configuration-only update may retain older code. Keep `live.json` and `connected.json` private, then remove both after verifying the deployment. The following deploys the spec and reviewed branch.
@@ -240,7 +270,7 @@ Require a successful schema check. Inspect only a redacted copy on failure. Veri
 test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$reviewed_sha" &&
   sammy_app_record | jq -e 'select(.in_progress_deployment==null and .pending_deployment==null) |
     .spec' | cmp - "$private_dir/live.json" &&
-  doctl --http-retry-max 0 apps update "$app_id" --spec "$private_dir/connected.json" \
+  doctl --context "${do_context:?}" --http-retry-max 0 apps update "$app_id" --spec "$private_dir/connected.json" \
     --update-sources --format ID --no-header
 ```
 
@@ -255,8 +285,8 @@ Use approved, invented inputs. Metered checks use the selected accounts. A succe
 | Access | Owner and two member logins work. Signed-out visits to household pages require login. Signup stays closed. One member cannot read the other’s conversation. |
 | Chat and memory | A streamed answer, both question and answer reviews on that exchange, a useful follow-up, one explicitly requested [memory](../household/memory.md) visible only for the permitted member. Check household and provider activity for Flash. |
 | Controls | Preview, save and restore one fictional instruction. Temporarily set [quiet hours](../household/controls.md) for one member. Confirm a new message is blocked for that member while the other can use chat. Restore the requested settings. |
-| Projects | Perform the [workbook test](../operations/projects.md#workbook-test). Check actual cells, Pro helper, independent verifier, Flash approval, one saved result, denied access, revocation and both session cleanups. Check a one-page PDF for visual review and inspect the rendered page. |
+| Projects | Perform the [workbook test](../operations/projects.md#workbook-test). Check actual cells, Pro helper, independent verifier, Flash approval, one saved result, denied access, revocation and both session cleanups. Test [preview review](../operations/projects.md#preview-review) with a one-page PDF and inspect the rendered page. |
 | Storage | Upload a disposable private marker using the scoped key. Verify authenticated bytes match, anonymous object reads and bucket listings are denied, then delete the marker and check absence. Generated project downloads live in PostgreSQL and do not prove Spaces works. |
-| Recovery | Verify managed backup availability and the [recovery plan](../operations/backup.md). Test restoration to an isolated destination before relying on real household data. Report which checks ran and what remains unverified. |
+| Recovery | Check [backup dates and coverage](../operations/backup.md#manual-and-hosted-snapshots) against the first household records. Test restoration to an isolated destination before relying on real household data. Report which checks ran and what remains unverified. |
 
 [Hand over the installation](../operations/digitalocean-lifecycle.md#hand-off-the-installation), remove transient files and record any remaining blockers. If the team cannot update session settings, identify that exact operation and report the incomplete project test. Do not broaden permissions or claim success based on chat alone.

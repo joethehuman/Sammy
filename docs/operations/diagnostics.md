@@ -39,6 +39,7 @@ Check the exact source revision for web, migrations and any worker. A matching r
 
 | Symptom | Next check |
 | --- | --- |
+| The account check returns 401 | Verify the approved login with [the account check](../start/digitalocean.md#1-check-the-account-and-source). Reauthenticate that login if needed. Keep the provisioning credential out of the app. |
 | The new app is in the wrong project | Confirm the selected team, the app’s `project_id` and the project’s resource list. The [creation command](../start/digitalocean.md#4-deploy-from-the-reviewed-source) requires an explicit project ID. Investigate before creating anything else. |
 | Migration reports permission denied for schema public | Verify [the two managed logins](managed-postgres.md#check-the-roles) on the intended database. Only the migration login needs schema creation. |
 | A key restricted to the VPC returns 403 | Check [private DNS](../start/digitalocean.md#private-inference-dns), model scope and VPC on both app components. A helper needs its own model key without a VPC restriction. |

@@ -2,7 +2,7 @@
 
 Use this procedure from the [DigitalOcean deployment guide](../start/digitalocean.md) for a **new, empty cluster**. Run the blocks in one trusted Bash session from the installed checkout. Stop at any failed command. Do not repeat a create after an ambiguous result. Check the new project's resources first.
 
-Use the same authenticated `doctl` context throughout, including [token reads](https://docs.digitalocean.com/reference/doctl/reference/auth/token/). The operator needs database create, read, update and [credential access](https://docs.digitalocean.com/reference/api/reference/databases/) (`database:view_credentials`), project read and assignment, and VPC read. Keep this authority off the app. Use `curl`, `jq`, Python 3 and the repo's Node dependencies. Keep tracing off. Never log raw JSON responses or display URL files.
+Keep the verified `do_context` from [the account check](../start/digitalocean.md#1-check-the-account-and-source) throughout, including [token reads](https://docs.digitalocean.com/reference/doctl/reference/auth/token/). The operator needs database create, read, update and [credential access](https://docs.digitalocean.com/reference/api/reference/databases/) (`database:view_credentials`), project read and assignment, and VPC read. Keep this authority off the app. Use [curl 7.76 or newer](https://curl.se/docs/manpage.html#--fail-with-body), `jq`, Python 3 and the repo's Node dependencies. Keep tracing off. Never log raw JSON responses or display URL files.
 
 ## Create the cluster
 
@@ -13,12 +13,13 @@ set +x
 set -o pipefail
 umask 077
 test -d "${private_dir:?}"
-doctl databases options versions --engine pg
-doctl databases options regions --engine pg
-doctl databases options slugs --engine pg
+doctl --context "${do_context:?}" databases options versions --engine pg
+doctl --context "${do_context:?}" databases options regions --engine pg
+doctl --context "${do_context:?}" databases options slugs --engine pg -o json |
+  jq -er '.[] | select(.num_nodes==1) | .sizes[]'
 ```
 
-Check [pricing](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/) and availability in the selected region. For example, set `pg_version=15` and `db_size=db-s-1vcpu-1gb` only if both are offered there. The smallest plan may be unavailable. A single node lacks high availability. Confirm the actual choice before provisioning.
+Check [pricing](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/) and availability in the selected region. For example, set `pg_version=15` and `db_size=db-s-1vcpu-1gb` only if both are offered there. The list is a catalog of single-node plans. A given region can still reject a listed size. A single node lacks high availability. Confirm the intended size and any acceptable alternatives within budget.
 
 The following **creates a billable cluster**. Use the API to set project, network and [trusted sources](https://docs.digitalocean.com/products/databases/postgresql/concepts/best-practices/) together. Initially allow only the new private subnet. An empty rules list allows public access. These helpers return sensitive data. Call them only through the filters below.
 
@@ -26,8 +27,8 @@ The following **creates a billable cluster**. Use the API to set project, networ
 sammy_pg_api() {
   local method=$1 endpoint=$2
   shift 2
-  doctl auth token | sed 's/^/Authorization: Bearer /' |
-    curl -qfsS -H @- -H 'Content-Type: application/json' -X "$method" \
+  doctl --context "${do_context:?}" auth token | sed 's/^/Authorization: Bearer /' |
+    curl -qsS --fail-with-body -H @- -H 'Content-Type: application/json' -X "$method" \
       "https://api.digitalocean.com/v2/databases$endpoint" "$@"
 }
 
@@ -36,18 +37,27 @@ request=$(jq -nc --arg name "${db_name:?}" --arg region "${region:?}" \
   --arg v "${vpc_id:?}" --arg cidr "${vpc_cidr:?}" \
   '{name:$name,engine:"pg",version:$version,size:$size,num_nodes:1,region:$region,
     project_id:$p,private_network_uuid:$v,rules:[{type:"ip_addr",value:$cidr}]}')
-db_id=$(sammy_pg_api POST "" --data "$request" | jq -er '.database.id')
-doctl databases get "${db_id:?}" --format ID,Name,Region,Status
+db_id=$(sammy_pg_api POST "" --data "$request" | jq -er '
+  if (.database.id? | type)=="string" then .database.id
+  elif ((.message // "") | test("size|region|capacity|availability|available"; "i"))
+    then error("Check database size and regional availability. Verify project resources before retrying.")
+  else error("Creation unconfirmed. Check the project and the HTTP status.")
+  end')
+doctl --context "${do_context:?}" databases get "${db_id:?}" --format ID,Name,Region,Size,Status
 ```
 
-Record the ID privately. Wait for `online`. Confirm identity and the **one** expected rule before any further change. Each check below must print `true`.
+**If creation fails or times out**, check `doctl --context "${do_context:?}" projects resources list "$project_id" --format URN` and the project in the control panel. For a `do:dbaas:` entry, verify the cluster by ID, name, size, project and VPC before resuming. Wait for a definite outcome after a timeout. HTTP 422 can mean a region rejected the requested size. Check the reason in the control panel. If that size was rejected and no cluster exists, set `db_size` to an approved alternative and rebuild the request before retrying. Keep the project and network.
+
+Record the ID and actual size privately. Wait for `online`. Confirm identity and the **one** expected rule before any further change. Each check below must print `true`.
 
 ```bash
 sammy_pg_cluster() {
   sammy_pg_api GET "/${db_id:?}" | jq -ec --arg id "$db_id" --arg p "$project_id" \
     --arg v "$vpc_id" --arg region "$region" --arg name "$db_name" \
+    --arg size "${db_size:?}" --arg version "${pg_version:?}" \
     '.database | select(.id==$id and .name==$name and .project_id==$p and
-      .region==$region and .private_network_uuid==$v and .engine=="pg" and .status=="online")'
+      .region==$region and .private_network_uuid==$v and .engine=="pg" and .size==$size and
+      .num_nodes==1 and .version==$version and .status=="online")'
 }
 sammy_pg_initial_rules() {
   sammy_pg_api GET "/$db_id/firewall" | jq -e --arg net "$vpc_cidr" \
@@ -76,7 +86,7 @@ sammy_pg_url() {
   for file in ca.pem sammy_owner.url sammy_web.url setup.url; do
     test ! -e "$private_dir/$file" || { echo 'Check existing setup files' >&2; exit 1; }
   done
-  doctl databases db create "$db_id" sammy --http-retry-max 0 >/dev/null
+  doctl --context "${do_context:?}" databases db create "$db_id" sammy --http-retry-max 0 >/dev/null
   sammy_pg_api GET "/$db_id/ca" | jq -er '.ca.certificate | @base64d' > "$private_dir/ca.pem"
   grep -q '^-----BEGIN CERTIFICATE-----' "$private_dir/ca.pem"
   for role in sammy_owner sammy_web; do
@@ -93,7 +103,7 @@ Securely retain these credentials. If a user already exists on this newly create
 
 Prefer an administration host inside the dedicated VPC. Set `admin_ip=''` there. From a workstation outside the VPC, set `admin_ip` to its approved, stable public egress IPv4 address **without** a subnet mask. Choose a trusted network. This path connects to the public database hostname with certificate verification for each setup command. The deployed app always uses the private URLs.
 
-The function adds just this address, then removes its exact rule on exit. Keep other administrators from changing the cluster during setup. After an interruption, inspect [trusted sources](https://docs.digitalocean.com/products/databases/postgresql/how-to/secure/) with `doctl databases firewalls list "$db_id"`. Remove only a leftover temporary rule with [`doctl databases firewalls remove "$db_id" --uuid "$rule_id"`](https://docs.digitalocean.com/reference/doctl/reference/databases/firewalls/remove/) and verify the initial rule again. Never clear the last rule.
+The function adds just this address, then removes its exact rule on exit. Keep other administrators from changing the cluster during setup. After an interruption, inspect [trusted sources](https://docs.digitalocean.com/products/databases/postgresql/how-to/secure/) with `doctl --context "${do_context:?}" databases firewalls list "$db_id"`. Remove only a leftover temporary rule with [`doctl --context "${do_context:?}" databases firewalls remove "$db_id" --uuid "$rule_id"`](https://docs.digitalocean.com/reference/doctl/reference/databases/firewalls/remove/) and verify the initial rule again. Never clear the last rule.
 
 ```bash
 sammy_pg_window() (
@@ -106,12 +116,12 @@ sammy_pg_window() (
       local rule
       rule=$(sammy_pg_api GET "/$db_id/firewall" | jq -er --arg ip "$admin_ip" \
         '[.rules[] | select(.type=="ip_addr" and .value==$ip)] | select(length==1) | .[0].uuid')
-      doctl databases firewalls remove "$db_id" --uuid "${rule:?}" >/dev/null
+      doctl --context "${do_context:?}" databases firewalls remove "$db_id" --uuid "${rule:?}" >/dev/null
       sammy_pg_initial_rules >/dev/null
     }
     trap 'sammy_pg_close' EXIT
     trap 'exit 1' INT TERM HUP
-    doctl databases firewalls append "$db_id" --rule "ip_addr:$admin_ip" >/dev/null || exit 1
+    doctl --context "${do_context:?}" databases firewalls append "$db_id" --rule "ip_addr:$admin_ip" >/dev/null || exit 1
   fi
   "$@"
 )
