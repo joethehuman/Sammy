@@ -65,6 +65,10 @@ export function selectChecks(files) {
   const matches = (pattern) => source.some((file) => pattern.test(file));
   const offline = new Set(),
     database = new Set();
+  // A transitive parser update can change previews and project imports without touching either caller.
+  if (matches(/^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$/)) {
+    for (const subject of ["chat", "files", "projects"]) offline.add(subject);
+  }
   const changed = new Set(source);
   for (const [subject, tests] of groups) if (tests.some((file) => changed.has(file))) offline.add(subject);
   for (const [flag, fixtures] of suites)

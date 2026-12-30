@@ -1,8 +1,10 @@
 # Changes
 
-## Unreleased
+## 0.1.0 · December 30, 2026
 
-Sammy supports one household per installation. These changes require a new database or an existing installation with the same [migration history](docs/development/database.md).
+The first public release includes the web app, project worker, optional handheld firmware source and two ways to [try Sammy locally](docs/start/demo.md) without provider keys. Sammy is [source-available](LICENSE) for self-hosting, with one household per installation.
+
+Start with an empty database or one with the same [migration history](docs/development/database.md) through the last applied migration. This version includes migrations 001 through 015.
 
 ### Household
 
@@ -15,11 +17,11 @@ Sammy supports one household per installation. These changes require a new datab
 ### Installation and maintenance
 
 - Document a [full DigitalOcean deployment](docs/start/digitalocean.md) for developers and coding agents, including managed PostgreSQL, restricted model keys, a Projects workbook test and operator handoff.
-
 - Add native and Docker demos with temporary synthetic profiles and scripted responses. Keep regular sign-up closed. Restore owner access from a private terminal.
 - Make ordinary web setup independent of project tool downloads. Add a settings catalog, restricted-role checks, diagnosis by model and provider, usage estimates and optional worker configuration.
 - Use the 001 baseline and ordered follow-up migrations with digest checks. Rehearse a populated upgrade and matched restore with private files and game progress. Omit temporary review text from the paired backup.
 - Check permissions during media edits, project handoff, Google access, recalled context and final delivery. Keep current versions, sources and receipts available for recovery.
+- Update the document parser and check that spreadsheet previews use the first visible sheet and the correct worksheet relationship.
 - Require an explicit server origin for the optional handheld. Include host checks and a firmware verifier. Pairing and playback require compatible hardware.
 
 ### Before using real data

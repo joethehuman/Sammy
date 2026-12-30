@@ -53,6 +53,21 @@ test("spreadsheet previews use the nearest declaration for a worksheet relations
   assert.throws(() => readTextFilePreview(workbook("", ""), "xlsx"), /No worksheet/);
 });
 
+test("Word previews preserve spaces between styled runs and separate paragraphs", () => {
+  const document = zipSync({
+    "word/document.xml": strToU8(
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+        <w:p><w:r><w:t xml:space="preserve">Moon &amp; </w:t></w:r>
+          <w:r><w:rPr><w:b/></w:rPr><w:t>stars</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Night sky</w:t></w:r></w:p>
+      </w:body></w:document>`,
+    ),
+  });
+  for (const expanded of [false, true]) {
+    assert.deepEqual(readTextFilePreview(document, "docx", expanded), { text: "Moon & stars\nNight sky" });
+  }
+});
+
 test("Word preview returns text and rejects invalid XML or external declarations", () => {
   const document = (xml: string) => zipSync({ "word/document.xml": strToU8(xml) });
   const good = document(

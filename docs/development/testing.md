@@ -44,6 +44,10 @@ For one failing offline test, an example is `node --import ./scripts/fixtures/re
 
 ## Run checks in continuous integration
 
+The [pull request workflow](../../.github/workflows/checks.yml) runs **Sammy checks** for changes targeting `main`. It scans commits and the source archive for credentials, checks types, formatting, configuration and documentation, then selects tests and builds from the changed paths. A change to the package manifest, lockfile or pnpm workspace also checks high or critical dependency advisories and runs the chat, file and project tests. Review [the dependency inventory](dependencies.md) when packages change.
+
+For a contribution from a fork, a maintainer inspects the proposed code, workflow, install scripts and dependencies before approving a run. Approval to run checks is separate from approval to merge.
+
 Use an isolated runner with Node 22, pnpm 11.25.0, PostgreSQL 15 or later, Python 3 and Git. Include a C compiler (`cc`) for the handheld origin and audio checks. Give it read-only source access and no deployment or household credentials. Fetch the base commit and use its full SHA from the trusted event payload. Do not pass user-supplied branch names or commit messages to a shell.
 
 ```sh

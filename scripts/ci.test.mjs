@@ -38,6 +38,17 @@ test("guide edits stay light while runtime and policy changes get direct checks"
   assert.ok(selectChecks(["agent/household/personality.txt"]).offline.includes("prompts"));
 });
 
+test("dependency updates exercise document and project parsers even without a source edit", () => {
+  for (const file of ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]) {
+    const plan = selectChecks([file]);
+    assert.ok(plan.build, file);
+    for (const subject of ["chat", "files", "projects"]) assert.ok(plan.offline.includes(subject), file);
+  }
+  const combined = selectChecks(["pnpm-lock.yaml", "lib/reply-review.ts"]);
+  assert.ok(combined.offline.includes("review") && combined.offline.includes("files"));
+  assert.ok(combined.database.includes("--reviews"));
+});
+
 test("handheld audio inputs and CMake files trigger the host checks", () => {
   for (const file of [
     "firmware/audio/prompts.py",

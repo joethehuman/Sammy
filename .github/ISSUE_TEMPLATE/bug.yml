@@ -1,5 +1,6 @@
 name: Report a bug
 description: Describe unexpected behavior with a fictional household.
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
