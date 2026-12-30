@@ -1,5 +1,5 @@
 // Run from firmware/. Optional argument is an existing directory for raw
-// mono s16le/16k before and after the local peak limiter at maximum volume.
+// mono s16le/16k before and after the clip-specific trim at maximum volume.
 #include <assert.h>
 #include <stdio.h>
 #include "../main/muse_feedback.h"
@@ -97,7 +97,7 @@ static FILE *output(const char *dir, const char *name, const char *version)
     return file;
 }
 
-static void check_clip(const char *dir, const char *name, muse_clip_kind_t kind)
+static void check_clip(const char *dir, const char *name, muse_clip_kind_t kind, unsigned trim)
 {
     char path[80];
 #ifdef SAMMY_PRIVATE_PROMPTS
@@ -113,7 +113,12 @@ static void check_clip(const char *dir, const char *name, muse_clip_kind_t kind)
     fclose(file);
     FILE *before = output(dir, name, "before"), *after = output(dir, name, "after");
     muse_speech_t level = {0};
-    muse_local_t full = { .kind = kind, .clip = {data, data+bytes} }, split = full;
+    muse_local_t full = { .kind = kind, .clip = {data, data+bytes, trim} }, split = full;
+#ifdef SAMMY_PRIVATE_PROMPTS
+    assert(trim == 4096);
+#else
+    assert(trim != 0);
+#endif
     uint32_t now = UINT32_MAX-500, deadline = 0;
     int peak = 0, tail = 0;
     for (size_t i = 0; i < bytes; i += CLIP_BYTES) {
@@ -153,10 +158,10 @@ int main(int argc, char **argv)
     const char *dir = argc > 1 ? argv[1] : NULL;
     check_volume();
     check_feedback();
-#define TEST(name) \
-    check_clip(dir, "greeting_" #name, CLIP_GREETING); \
-    check_clip(dir, "missed_" #name, CLIP_MISSED); \
-    check_clip(dir, "connect_" #name, CLIP_CONNECT);
-    MUSE_RECORDINGS(TEST)
+#define TEST(name, greeting, missed, connect) \
+    check_clip(dir, "greeting_" #name, CLIP_GREETING, MUSE_TRIM(greeting)); \
+    check_clip(dir, "missed_" #name, CLIP_MISSED, MUSE_TRIM(missed)); \
+    check_clip(dir, "connect_" #name, CLIP_CONNECT, MUSE_TRIM(connect));
+    MUSE_CLIPS(TEST)
 #undef TEST
 }

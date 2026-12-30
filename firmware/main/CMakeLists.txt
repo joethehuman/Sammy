@@ -1,12 +1,13 @@
-set(sammy_prompts greeting_default.ima missed_default.ima connect_default.ima)
+set(prompt_dir ".")
 if("$ENV{SAMMY_PRIVATE_PROMPTS}" STREQUAL "1")
-    set(sammy_prompts)
-    foreach(voice marin cedar coral echo ash shimmer sage)
-        foreach(line greeting missed connect)
-            list(APPEND sammy_prompts "../private-prompts/${line}_${voice}.ima")
-        endforeach()
-    endforeach()
+    set(prompt_dir "../private-prompts")
 endif()
+set(sammy_prompts)
+foreach(voice marin cedar coral echo ash shimmer sage)
+    foreach(line greeting missed connect)
+        list(APPEND sammy_prompts "${prompt_dir}/${line}_${voice}.ima")
+    endforeach()
+endforeach()
 
 idf_component_register(SRCS "swipe_trace.c" "display_dma.c" "family_pair.c" "battery.c" "muse_sammy.c" "sammy_sleep.c" "muse_buttons.c" "muse_voice.c" "muse_clips.c" "muse/muse_board_audio.c" "muse/muse_adpcm.c" "muse/muse_audio_dma.c" "muse/muse_audio_tx.c" "muse/muse_audio_tx_esp.c" "muse/muse_pmu.c" "device_screen.c" "schedule_icon.c" "sammy.c" "sammy_swims.c" "sammy_wifi.c" "wifi_screen.c" "wifi_phone.c" "voice_link.c" "voice_usb.c"
     "game_audio_synth.c" "sammy_hoops.c" "../art/fonts/swims_title_40.c" "../art/fonts/game_font_16.c" "../art/fonts/game_font_24.c" "../art/fonts/game_font_30.c"

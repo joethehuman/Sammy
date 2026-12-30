@@ -41,6 +41,8 @@ Ending a location request clears its temporary turn coordinates when the turn co
 
 ## Voice and recording
 
+Sammy’s built-in voices are AI-generated. Tell everyone who will use the handheld, including children, before their first call. The greeting and two short error messages are [recordings stored on the board](../../firmware/README.md#custom-spoken-prompts). Playing them sends no audio to a provider and generates no new speech. Calls, notes and previews have separate data paths.
+
 | Feature | When audio leaves the device | What to check |
 | --- | --- | --- |
 | Browser dictation | The browser records up to 90 seconds. Stopping, sending or reaching the limit submits the recording through the server to OpenAI. Cancel before stopping to discard it. | Edit the transcript before sending the message. The app keeps no dictation audio copy. |

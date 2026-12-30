@@ -13,7 +13,8 @@ those assets. Run the commands here from `firmware/` unless noted otherwise.
 | [Sammy poses](../../firmware/art/) and [avatar sheets](../../public/avatars/) | `pack_sammy.py` produces `sammy.atlas` and `sammy_regions.h` for the face, jaw, tail and fins. The web expressions share these sources. |
 | [Swims](../../firmware/art/pack_swims.py) | Seeded drawing and the avatar sheets generate `swims.atlas` and `swims_art.h`. |
 | [Hoops](../../firmware/art/reef-shootout.html) | The [canvas packer](../../firmware/art/pack_hoops.mjs) exports the court, backboard and overhead sprites to `hoops.atlas` and `hoops_art.h`. Both handheld games generate their [sound in code](../../firmware/main/game_audio_synth.c). |
-| [Spoken cues and calibration](../../firmware/audio/prompts.py) | CMU Flite 2.2 with its US English SLT voice synthesizes the default lines offline. Sammy trims silence, sets the level and encodes the speech. See [Flite COPYING](../../firmware/audio/FLITE-COPYING.txt) and the [SLT voice notice](../../firmware/audio/SLT-NOTICE.txt). |
+| [Local speech](../../firmware/main/muse_clips.h) | 21 AI-generated recordings made for Sammy with OpenAI’s GPT-Live 1.1 and Realtime 2.1 mini APIs. The firmware includes each encoded line and its own playback adjustment. |
+| [Duplex sound check](../../firmware/audio/prompts.py) | CMU Flite 2.2 with its US English SLT voice synthesizes the two diagnostic phrases offline. See [Flite COPYING](../../firmware/audio/FLITE-COPYING.txt) and the [SLT voice notice](../../firmware/audio/SLT-NOTICE.txt). |
 
 Check [assets.sha256](../../firmware/assets.sha256) with `shasum -a 256 -c assets.sha256`
 or `sha256sum -c assets.sha256`. After changing an asset, compare the generated
@@ -21,10 +22,38 @@ output with its source before updating the corresponding hashes.
 
 ## Reproduce the local speech
 
-The three prompts are **Hi, it’s Sammy!**, **I didn’t catch that.** and
-**I couldn’t connect.** They share one voice across all profiles unless the
-builder [selects a custom pack](../../firmware/README.md#custom-spoken-prompts).
-The voice selected for Live conversations and spoken replies is independent.
+Each voice has one recording of each line in `main/`. These are fixed
+AI-generated recordings of scripts written for Sammy. They contain no
+household audio. The voice names are `marin`, `cedar`, `coral`, `echo`,
+`ash`, `shimmer` and `sage`.
+
+| File for each voice | Words | Generation model |
+| --- | --- | --- |
+| `greeting_NAME.ima` | Hi, it’s Sammy! | `gpt-live-1.1` |
+| `missed_NAME.ima` | I didn’t catch that. | `gpt-realtime-2.1-mini` |
+| `connect_NAME.ima` | I can’t connect. | `gpt-realtime-2.1-mini` |
+
+The source files are the inputs for a reproducible build. Synthesizing
+the words again can produce a different take. Check the files and play
+them through the [host player](../../firmware/diagnostics.md#focused-checks)
+without a network, board or API key.
+
+```sh
+python -B audio/prompts.py verify 0
+python -B -m unittest discover -s tests -p test_prompts.py
+```
+
+The [voice table](../../firmware/main/muse_clips.h) lists gain adjustments
+in greeting, missed speech and connection order. A value of 4096 means
+unity gain. The player applies the adjustment after speech leveling and
+before peak limiting. For new takes, use a [private pack](../../firmware/README.md#custom-spoken-prompts).
+The pack encoder normalizes the new audio and the player uses unity gain
+for the adjustment. Keep the original files and checksums together.
+
+### Rebuild the diagnostic sound check
+
+Only `device-duplex.ima` uses the offline generator. It plays during
+diagnostic checks. It never supplies the greeting or error messages.
 
 The [generator](../../firmware/audio/prompts.py) uses the stock SLT voice from
 [Flite v2.2](https://github.com/festvox/flite/tree/e9e2e37c329dbe98bfeb27a1828ef9a71fa84f88).
@@ -40,7 +69,7 @@ echo "ab1555fe5adc3f99f1d4a1a0eb1596d329fd6d74f1464a0097c81f53c0cf9e5c  $work/fl
 
 Once the checksum matches, the rest runs offline. Flite writes temporary WAV
 files. The generator uses [the firmware codec](../../firmware/tools/voice_clip.c)
-and compares the encoded bytes to the tracked files without replacing them.
+and compares the encoded bytes to the tracked sound check without replacing it.
 
 ```sh
 tar -xzf "$work/flite.tar.gz" -C "$work"
@@ -50,10 +79,9 @@ tar -xzf "$work/flite.tar.gz" -C "$work"
   make -j4
 )
 python audio/prompts.py generate --flite "$work/flite-2.2/bin/flite"
-python -B -m unittest discover -s tests -p test_prompts.py
 ```
 
-For a new phrase, change the text and duration stretch in `prompts.py` and
+For a new diagnostic phrase, change the text and duration stretch in `prompts.py` and
 add `--output "$work/new"` to the generation command. Compare the audio
 before copying replacements into `main/`. Floating-point math in the speech
 engine can vary with compiler, platform and optimization flags.
@@ -61,8 +89,9 @@ engine can vary with compiler, platform and optimization flags.
 ### Codec and timing
 
 Raw audio uses signed 16-bit little-endian mono PCM at 16 kHz. A local cue
-uses independent 10 ms packets of 160 samples (84 encoded bytes) and ends
-with 80 ms of silence. The [speaker test](../../firmware/main/device-duplex.ima)
+uses independent 10 ms packets of 160 samples (84 encoded bytes). The
+built-in greetings end with 70–80 ms of quiet audio. The private pack
+encoder adds 80 ms of digital silence to each line. The [speaker test](../../firmware/main/device-duplex.ima)
 and [server transport check](../../server/device-check.ts) share a 12-second
 file of 300 independent 40 ms packets of 640 samples (324 encoded bytes).
 Each six-second phrase pauses for 310 ms after the count. Listen for the
@@ -72,7 +101,7 @@ three-second mark, during speech, to exercise the jitter buffer.
 ```sh
 work=$(mktemp -d)
 cc -std=c11 -Wall -Wextra -Werror tools/voice_clip.c main/muse/muse_adpcm.c -o "$work/voice-clip"
-"$work/voice-clip" decode clip < main/greeting_default.ima > "$work/greeting.pcm"
+"$work/voice-clip" decode clip < main/greeting_marin.ima > "$work/greeting.pcm"
 "$work/voice-clip" decode fixture < main/device-duplex.ima > "$work/duplex.pcm"
 ```
 

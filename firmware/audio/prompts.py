@@ -17,20 +17,15 @@ RATE = 16000
 BLOCK = RATE // 100  # One 10 ms prompt packet.
 SILENCE = bytes([0, 0, 0, 1]) + bytes(80)
 VOICES = ("marin", "cedar", "coral", "echo", "ash", "shimmer", "sage")
-PROMPTS = {
-    "greeting": ("Hi, it's Sammy!", "0.85"),
-    "missed": ("I didn't catch that.", "0.87"),
-    "connect": ("I couldn't connect.", "0.95"),
-}
+PROMPTS = ("greeting", "missed", "connect")
 CHECKS = (
     (("One, two, three.", "1.06"), ("This is a sound check. This round ends with the color blue.", "1.02")),
     (("Four, five, six.", "1.12"), ("This is a sound check. This round ends with the color green.", "1.13")),
 )
 
 
-def names(private):
-    voices = VOICES if private else ("default",)
-    return [f"{line}_{voice}" for voice in voices for line in PROMPTS]
+def names():
+    return [f"{line}_{voice}" for voice in VOICES for line in PROMPTS]
 
 
 def read_speech(path, limit):
@@ -100,7 +95,7 @@ def build(tmp, args):
                     "-o", codec], check=True)
     if args.action == "pack":
         return {name: encode(codec, prompt(read_speech(args.wavs / f"{name}.wav", 3)), "clip")
-                for name in names(True)}
+                for name in names()}
 
     def say(text, speed):
         wav = tmp / "speech.wav"
@@ -109,10 +104,7 @@ def build(tmp, args):
                         "-t", text, "-o", wav], check=True)
         return read_speech(wav, 5)
 
-    outputs = {f"{key}_default": encode(codec, prompt(say(*params)), "clip")
-               for key, params in PROMPTS.items()}
-    outputs["device-duplex"] = encode(codec, calibration(say), "fixture")
-    return outputs
+    return {"device-duplex": encode(codec, calibration(say), "fixture")}
 
 
 def manifest(outputs):
@@ -125,26 +117,37 @@ def verify(mode):
     private = mode == "1"
     folder = PACK if private else ROOT / "main"
     outputs = {}
-    for name in names(private):
+    for name in names():
         path = folder / f"{name}.ima"
         if not path.is_file() or path.is_symlink() or not 34 * 84 <= path.stat().st_size <= 169 * 84:
             raise ValueError(f"Missing or invalid {path}. Use audio/prompts.py pack for custom recordings.")
         data = path.read_bytes()
-        if len(data) % 84 or not data.endswith(SILENCE * 8) or data == SILENCE * (len(data) // 84):
-            raise ValueError(f"Invalid length, silence or tail in {name}")
+        if len(data) % 84 or data == SILENCE * (len(data) // 84):
+            raise ValueError(f"Invalid length or silence in {name}")
+        # The private encoder pads with eight zero packets. The calibrated
+        # recordings have natural tails, verified by digest and playback tests.
+        if private and not data.endswith(SILENCE * 8):
+            raise ValueError(f"Invalid silence tail in {name}")
         for start in range(0, len(data), 84):
             if data[start + 2] > 88 or data[start + 3] != 1 or data[start + 83] & 0xf0:
                 raise ValueError(f"Invalid packet in {name}")
         outputs[name] = data
-    if private and (PACK / "prompts.sha256").read_text() != manifest(outputs):
-        raise ValueError("Private prompt pack changed. Regenerate it from the WAV files.")
+    if private:
+        if (PACK / "prompts.sha256").read_text() != manifest(outputs):
+            raise ValueError("Private prompt pack changed. Regenerate it from the WAV files.")
+    else:
+        # A voice or line swap would also apply the wrong playback gain.
+        assets = (ROOT / "assets.sha256").read_text().splitlines()
+        for name, data in outputs.items():
+            if f"{sha256(data).hexdigest()}  main/{name}.ima" not in assets:
+                raise ValueError(f"Built-in prompt differs from assets.sha256: {name}")
     return outputs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    generate = commands.add_parser("generate", help="Reproduce the tracked defaults and check for differences")
+    generate = commands.add_parser("generate", help="Reproduce only the duplex sound check and compare it to the tracked file")
     generate.add_argument("--flite", default="flite", help="Path to the Flite 2.2 executable with stock SLT")
     generate.add_argument("--output", type=Path, help="Write to a new directory instead of comparing")
     pack = commands.add_parser("pack", help="Convert a full set of approved recordings to private-prompts/")

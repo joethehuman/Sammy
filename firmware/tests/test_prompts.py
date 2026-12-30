@@ -23,14 +23,11 @@ class LocalPrompts(unittest.TestCase):
         cls.compile("tools/voice_clip.c", cls.codec)
         cls.wavs = cls.tmp / "approved"
         cls.wavs.mkdir()
-        # Exercise the whole private pack path using just the built-in cues.
-        for line in prompts.PROMPTS:
-            pcm = cls.decode(f"{line}_default", "clip")
-            for voice in prompts.VOICES:
-                path = cls.wavs / f"{line}_{voice}.wav"
-                with wave.open(str(path), "wb") as wav:
-                    wav.setparams((1, 2, 16000, 0, "NONE", "NONE"))
-                    wav.writeframes(pcm)
+        # Round-trip the shipped recordings through the separate private pack encoder.
+        for name in prompts.names():
+            with wave.open(str(cls.wavs / f"{name}.wav"), "wb") as wav:
+                wav.setparams((1, 2, 16000, 0, "NONE", "NONE"))
+                wav.writeframes(cls.decode(name, "clip"))
 
     @staticmethod
     def compile(source, path, *options):
@@ -46,7 +43,7 @@ class LocalPrompts(unittest.TestCase):
         directory = TemporaryDirectory(dir=self.tmp)
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        for file in ("audio/prompts.py", "tools/voice_clip.c", "main/muse/muse_adpcm.c", "main/muse/muse_adpcm.h"):
+        for file in ("assets.sha256", "audio/prompts.py", "tools/voice_clip.c", "main/muse/muse_adpcm.c", "main/muse/muse_adpcm.h"):
             target = self.root / file
             target.parent.mkdir(parents=True, exist_ok=True)
             copyfile(prompts.ROOT / file, target)
@@ -71,7 +68,16 @@ class LocalPrompts(unittest.TestCase):
         self.command("verify", "0")
         for program in ("muse_speech", "muse_local"):
             self.compile(f"tests/{program}_host.c", self.tmp / program)
-            subprocess.run([self.tmp / program], cwd=self.root, check=True, stdout=subprocess.DEVNULL)
+            output = subprocess.check_output([self.tmp / program], cwd=self.root, text=True)
+            if program == "muse_local":
+                self.assertCountEqual(prompts.names(), [line.split()[0] for line in output.splitlines()])
+
+    def test_builtin_voices_are_distinct_and_calibrated_for_specific_files(self):
+        clips = [self.root / "main" / f"{name}.ima" for name in prompts.names()]
+        self.assertEqual(len({clip.read_bytes() for clip in clips}), 21)
+        # Both are valid greetings, but swapping them invalidates the calibration.
+        (self.root / "main/greeting_marin.ima").write_bytes((self.root / "main/greeting_cedar.ima").read_bytes())
+        self.command("verify", "0", error="assets.sha256: greeting_marin")
 
     def test_calibration(self):
         decoded = array("h", self.decode("device-duplex", "fixture"))
@@ -97,10 +103,12 @@ class LocalPrompts(unittest.TestCase):
         private = self.tmp / "custom"
         self.compile("tests/muse_local_host.c", private, "-DSAMMY_PRIVATE_PROMPTS=1")
         output = subprocess.check_output([private], cwd=self.root, text=True)
-        self.assertEqual(set(prompts.names(True)), {line.split()[0] for line in output.splitlines()})
+        self.assertCountEqual(prompts.names(), [line.split()[0] for line in output.splitlines()])
 
         path = self.pack / "connect_sage.ima"
         original = path.read_bytes()
+        path.write_bytes(original[:-84] + b"\x01" + original[-83:])
+        self.command("verify", "1", mode="1", error="silence tail")
         path.write_bytes(original[:2] + b"\xff" + original[3:])
         self.command("verify", "1", mode="1", error="Invalid packet")
         path.write_bytes(original[:20] + bytes([original[20] ^ 1]) + original[21:])

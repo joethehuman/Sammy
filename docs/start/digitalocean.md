@@ -20,7 +20,7 @@ Confirm these decisions with the operator. Reuse approvals they have already giv
 If you already control the repository and its `main` branch contains the reviewed commit, continue to [check your tools](#check-your-tools). Otherwise, create an **empty** GitHub repository under your account. Choose private visibility for a household copy. Leave out the initial README, license and gitignore. Use the following commands in a fresh directory, replacing `OWNER/REPOSITORY` with that empty repository.
 
 ```bash
-git clone --origin upstream --branch v0.1.0 https://github.com/joethehuman/Sammy.git
+git clone --origin upstream --branch v0.1.1 https://github.com/joethehuman/Sammy.git
 cd Sammy
 git switch -c main
 git remote add origin https://github.com/OWNER/REPOSITORY.git
@@ -28,7 +28,7 @@ git remote -v
 git rev-parse HEAD
 ```
 
-Check that `origin` points to your new empty repository and `upstream` points to the original project. Compare the full commit ID with the [published release](https://github.com/joethehuman/Sammy/releases/tag/v0.1.0). Push only the reviewed source.
+Check that `origin` points to your new empty repository and `upstream` points to the original project. Compare the full commit ID with the [published release](https://github.com/joethehuman/Sammy/releases/tag/v0.1.1). Push only the reviewed source.
 
 ```bash
 git push --set-upstream origin main
