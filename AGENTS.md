@@ -2,6 +2,13 @@
 
 Read [the quick start](README.md), [architecture](ARCHITECTURE.md) and [contribution guide](CONTRIBUTING.md). This is a self-hosted assistant for one invited household. An independent maintainer must be able to build, configure and restore it from this checkout and their own accounts. Keep real household information, configuration, deployment identifiers, recordings and support exports out of all examples and tests.
 
+## Deploying Sammy
+
+- Start a new DigitalOcean household from [the operator guide](docs/start/digitalocean.md). Its standard path includes Projects, the standalone worker, the verifier and private storage. For an existing app follow [upgrades](docs/operations/upgrade.md). Never apply the starter template to it.
+- Confirm the team, project, source revision, exposure, providers and costs with the operator. Honor prior approvals. Keep credentials in the operator's secret store and encrypted runtime fields. Never ask someone to paste a key into a conversation. Keep installation records outside the repository.
+- Check the actual [saved model routes](docs/operations/providers.md#digitalocean-open-models), a reviewed exchange, a [verified workbook](docs/operations/projects.md#workbook-test), cross-profile denial and computer cleanup. Report missing access or an untested step explicitly. Do not quietly substitute another provider, widen a token, open registration or skip Projects.
+- Give the operator the sign-in address, secure credential location, active revision, evidence and [maintenance steps](docs/operations/digitalocean-lifecycle.md). Use synthetic profiles until authorized to handle household data.
+
 ## Preserve the household experience
 
 - Keep Sammy warm, curious and playful. Match the requested explanation level. Use names sparingly. Never infer age, interests, relationships or privileges from a name, voice or chosen vocabulary.

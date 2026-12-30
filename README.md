@@ -4,7 +4,7 @@
 
 Sammy is a self-hosted AI companion for one household. Ask a question in a browser, pick it up on an optional handheld, or work on a longer project in its own thread. Each person has a sign-in, a conversation, optional memory and a collection of saved work. An owner chooses how Sammy responds and what each person can do.
 
-[Take the illustrated tour](docs/household/walkthrough.md) · [Set system instructions](docs/household/sammy.md) · [Set parental controls](docs/household/controls.md) · [Install the web app](docs/start/web.md)
+[Take the illustrated tour](docs/household/walkthrough.md) · [Set system instructions](docs/household/sammy.md) · [Set parental controls](docs/household/controls.md) · [Install the web app](docs/start/web.md) · [Deploy to DigitalOcean](docs/start/digitalocean.md)
 
 [![River asks Sammy why ice floats in the local demo. Open the illustrated tour.](docs/images/chat.png)](docs/household/walkthrough.md)
 
@@ -32,6 +32,16 @@ The launcher builds a temporary site, starts its own database on a private socke
 
 The demo uses the real app with a scripted science answer and simulated reviews. You can inspect the exact instructions in the example, change a rule and see whom it affects. Testing model behavior or moderation requires a separate installation. See [the illustrated tour](docs/household/walkthrough.md) or [demo setup and troubleshooting](docs/start/demo.md).
 
+## Deploy to DigitalOcean
+
+The [DigitalOcean guide](docs/start/digitalocean.md) takes a developer or coding agent from a fresh checkout to a household with reviewed chat, memory, parental controls, Projects, a worker, an isolated file verifier and private storage. It uses DigitalOcean-hosted DeepSeek models. You need a funded account, repository access and a team with the required Harness permissions. See [costs](docs/operations/providers.md#estimate-the-cost) and [what leaves your server](docs/household/privacy.md) first.
+
+Open your copy of this repository in Codex or Claude Code and try this request.
+
+> Deploy Sammy into a new project in my DigitalOcean account. Use DigitalOcean-hosted open models, enable Projects and all related functionality, and verify the installation. Follow the repository documentation. Ask me for any necessary credentials or approvals.
+
+Supply keys through a secret manager or a private prompt. Keep them out of chat. The owner decides which profiles can use Projects and other tools.
+
 ## Install a household
 
 | Goal | Start here | What you need |
@@ -40,12 +50,12 @@ The demo uses the real app with a scripted science answer and simulated reviews.
 | Get real answers | [Connect providers](docs/operations/providers.md) | A funded text and review route. The default uses DigitalOcean Inference. Check data eligibility before using real personal information |
 | Customize system instructions | [Change Sammy’s style](docs/household/sammy.md) | An owner sign-in. Preview and undo changes without editing code |
 | Manage access | [Set parental controls](docs/household/controls.md) | A confirmed household clock, decisions about optional tools and [memory](docs/household/memory.md) |
-| Host the app | [DigitalOcean example](docs/start/digitalocean.md) | Your own private services, deployment secrets and HTTPS. Provisioning and inference can incur charges |
+| Host the app | [DigitalOcean installation](docs/start/digitalocean.md) | Your own private services, deployment secrets and HTTPS. Provisioning and inference can incur charges |
 | Maintain the installation | [Diagnose a problem](docs/operations/diagnostics.md) · [Back up and restore](docs/operations/backup.md) · [Upgrade](docs/operations/upgrade.md) | Access to your installation and its recovery material |
 
-**Start with web chat.** Read [how information is shared](docs/household/privacy.md) before using real names, photos or voices. Keep every optional integration off until you need it. No signup page creates an owner. The private setup command provisions the first one. In the household overview follow **Getting started** to confirm the clock, inspect the connections, add a profile and check the first reviewed reply.
+**Check web chat first.** Read [how information is shared](docs/household/privacy.md) before using real names, photos or voices. Confirm the first reviewed answer, then verify any features you plan to offer. No signup page creates an owner. The private setup command provisions the first one. In the household overview follow **Getting started** to confirm the clock, inspect the connections, add a profile and check the first reviewed reply.
 
-**What it might cost.** A [small DigitalOcean example](docs/start/digitalocean.md) starts around $25/month for web and a single-node database. Add about $25 for a separate worker and $5 for private media storage. Allow for jobs, traffic and metered services. A sample text decision at standard rates costs about $0.013. [See assumptions and voice costs](docs/operations/providers.md#estimate-the-cost) before enabling live traffic.
+**What it might cost.** The [full DigitalOcean example](docs/start/digitalocean.md) starts around $55/month for web, a separate worker, a small single-node database and Spaces. A smaller web and database setup starts near $25/month where available. Allow for jobs, traffic, inference and project computers. [See assumptions and voice costs](docs/operations/providers.md#estimate-the-cost) before enabling live traffic.
 
 ## Before inviting anyone
 
@@ -54,7 +64,7 @@ The demo uses the real app with a scripted science answer and simulated reviews.
 - **Self-hosting gives you responsibility for the data.** Real answers send information to model and review providers. Turning off web search does not stop that traffic. Verify the [data routes](docs/household/privacy.md) for your audience, account and jurisdiction. This project makes no child-safety or compliance guarantee.
 - **Check the payer before sending a request.** The demo incurs no hosted AI usage. A real message may trigger decisions, review, titles, memory and tools. OpenAI Direct is a separate billing route even when a project computer runs on DigitalOcean. The app does not impose a total spending cap.
 
-## Optional features
+## Feature guides
 
 | Feature | Read before enabling |
 | --- | --- |

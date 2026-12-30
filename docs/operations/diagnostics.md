@@ -35,6 +35,17 @@ Check the exact source revision for web, migrations and any worker. A matching r
 | No audio or wrong device | HTTPS and WebSocket forwarding, matching firmware origin, binding expiration, profile permissions, quiet hours and voice provider | Check [firmware recovery](../../firmware/README.md#recovery) and [voice paths](../development/voice.md). A sample, a dictated draft, a note and a Live call have distinct routes. |
 | Billing totals differ | UTC period, last successful sync, provider and project filter, unpriced usage, credits | Compare the [provider’s bill](providers.md#optional-billing-imports) and dashboard scope. Check an empty or new period before replacing credentials. |
 
+## DigitalOcean checks
+
+| Symptom | Next check |
+| --- | --- |
+| The new app is in the wrong project | Confirm the selected team, the app’s `project_id` and the project’s resource list. The [creation command](../start/digitalocean.md#4-deploy-from-the-reviewed-source) requires an explicit project ID. Investigate before creating anything else. |
+| Migration reports permission denied for schema public | Verify [the two managed logins](managed-postgres.md#check-the-roles) on the intended database. Only the migration login needs schema creation. |
+| A key restricted to the VPC returns 403 | Check [private DNS](../start/digitalocean.md#private-inference-dns), model scope and VPC on both app components. A helper needs its own model key without a VPC restriction. |
+| Chat works but the doctor flags model setup | Compare catalog defaults with [the saved choices](providers.md#digitalocean-open-models). The doctor uses defaults. Confirm the selected member exchange was reviewed. |
+| A project starts but cannot use tools | Check session update access, the callback origin, the token’s operation scopes and [the helper configuration](projects.md#check-both-configurations). |
+| A release looks healthy but the old behavior remains | Compare the attempted and active deployment IDs and all three source commits. [A spec update alone](digitalocean-lifecycle.md#release-a-new-commit) can preserve previous source. |
+
 ## Provider refusals and retries
 
 Capture the stage, status, provider, model and credential **name**. Keep the request ID private. For 401 or 403, distinguish a missing key from model scope, OAuth consent, an unsupported endpoint, expired grant or missing team entitlement. A valid key for the helper cannot authorize its independent verifier.

@@ -1,68 +1,99 @@
 # Enable Projects and files
 
-Projects are optional. Start with [working web chat](../start/web.md) and a stable, publicly reachable HTTPS origin on port 443. Ordinary chat runs in the app. A project can send its assignment, selected files and tool results to a remote helper. Review the providers’ handling of that information before enabling **Projects & files** for any profile.
+Complete this part of the [DigitalOcean deployment](../start/digitalocean.md) once the app has its final HTTPS address. A project can send its assignment, selected files and tool results to a remote helper. Review [what leaves the installation](../household/privacy.md) before allowing access.
 
 ## Understand what runs where
 
-| Component | Credentials and work |
+| Component | Work and credentials |
 | --- | --- |
-| Web and background queues | The app calls the selected Sammy, family review, project result review and preview review models with `DO_INFERENCE_API_KEY` or `OPENAI_API_KEY`. It owns profile permissions, approved tools, history and recoverable project files. |
-| DigitalOcean Harness Runtime | A dedicated session credential lets Sammy open, configure, follow and remove computers. Use a separate operator identity to create immutable configurations. |
-| Project helper | OpenCode runs on a Harness computer with a model credential scoped to its inference endpoint. Its one Sammy tool connection uses a credential bound to the project. |
-| Verifier | An independent sandbox runs checks on files with no model, household credentials or outbound host access. The app can separately send results or previews to its review models. |
+| Web and background queues | Enforce household rules and store history and recoverable files. Use the app’s inference key for Sammy and reviewers, plus a dedicated credential to control Harness sessions. |
+| Project helper | OpenCode runs on DigitalOcean Harness Runtime. Its own inference key is bound to the model endpoint. Sammy gives its only tool connection a credential bound to the profile, turn and running session. |
+| Verifier | A second sandbox checks workbooks and rebuilds games. It has no model, credentials or allowed egress. The app reviews results and previews separately. |
 
-Budget for [Harness Runtime](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/details/pricing/), [DigitalOcean inference](https://docs.digitalocean.com/products/inference/details/pricing/), hosting and any enabled tools. An [OpenAI Direct route](https://developers.openai.com/api/docs/pricing) bills OpenAI even when the helper runs on DigitalOcean. Retries and review can add usage. `SAMMY_PROJECT_BUDGET_USD` limits estimated reservations for project web and image tools only. See the [configuration reference](configuration.md#research-and-project-computers) for the per-call estimates and deadlines.
+Budget for [both computers](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/details/pricing/), [inference](https://docs.digitalocean.com/products/inference/details/pricing/), reviews, retries and any enabled tools. An [OpenAI Direct route](https://developers.openai.com/api/docs/pricing) bills OpenAI even on a DigitalOcean computer. [`SAMMY_PROJECT_BUDGET_USD`](configuration.md#research-and-project-computers) covers estimated project web and image tool reservations only.
 
 ## 1. Check eligibility and prepare the worker
 
-Confirm your team can create configurations, run both types of computer and [update session secrets](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/how-to/edit-session-configuration/). DigitalOcean requires team enablement for session updates. Without it, leave Projects disabled. Keep the callback `https://sammy.example/api/project-tools/mcp` reachable at **your** auth origin and preserve its `Authorization` header through the reverse proxy.
+- Confirm a [funded team](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/quickstart/) with capacity for two concurrent `mars-2vcpu-4gb` sessions. [Tier 1 and higher](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/details/limits/) support that size. Check remaining session capacity separately.
+- Check that the team can [update session settings](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/how-to/edit-session-configuration/). Sammy creates a session, then uses its returned ID to bind the tool credential via `PATCH`. A team without this feature can reach creation and receive 403 on the update. Request enablement from DigitalOcean if needed. Report Projects as incomplete until the [live test](#workbook-test) passes.
+- Use the final `BETTER_AUTH_URL`, a public HTTPS origin on port 443. Forward POST to [`/api/project-tools/mcp`](../../app/api/project-tools/mcp/route.ts) with `Authorization` intact. A browser challenge or redirect breaks the callback. Anonymous MCP discovery can succeed. An anonymous JSON-RPC `tools/call` with a request ID must return HTTP 401.
+- Build the pinned guest tools on the process running background work. The build needs Git and HTTPS and checks downloads for both CPU architectures and game tools. Keep runtime credentials out of builds.
 
-Build the guest tools on the component that runs background queues. The build uses Git and HTTPS to download pinned dependencies, checks their digests and stages both supported CPU architectures plus the game tools. Keep runtime credentials out of the build.
-
-- **Queues in web** — use `pnpm run build:projects` in place of `pnpm build` for a self-managed build. App Platform runs the web build automatically, so set its [additional build command](https://docs.digitalocean.com/products/app-platform/how-to/build-run-commands/) to `node scripts/build-computer-bundles.mjs`.
-- **[Separate worker](../start/digitalocean.md#optional-separate-worker)** — enable the commented bundle command in [the worker spec](../../infra/worker.example.yaml) or run `pnpm bundles` in the worker build. Keep `SAMMY_WEB_WORKERS=off` on web only. Include `workspace/bundles/` in the worker runtime image.
+For a [separate worker](../start/digitalocean.md#optional-separate-worker), enable `build_command: node scripts/build-computer-bundles.mjs` in the [worker spec](../../infra/worker.example.yaml) and set `SAMMY_WEB_WORKERS=off` on web only. Include `workspace/bundles/` in the worker image. If web runs the queues, use that [additional build command](https://docs.digitalocean.com/products/app-platform/how-to/build-run-commands/) on web instead. For self-managed builds use `pnpm run build:projects` or add `pnpm bundles` to the worker build.
 
 ## 2. Create a helper configuration and an isolated verifier
 
-Use a private copy of [project.yaml](../../infra/managed/project.yaml). Replace `sammy.example` in the two callback URLs and the allowed host list with the hostname from `BETTER_AUTH_URL`. The two URLs must exactly match the HTTPS origin plus `/api/project-tools/mcp`. Keep the `family` tool as the only MCP server. Leave `FAMILY_MCP_TOKEN` set to the unusable `unbound-project` placeholder. Sammy replaces that slot for each project while retaining the scoped inference secret.
+For DigitalOcean open models, use the [restricted app key](providers.md#use-a-restricted-digitalocean-key) for Flash. In the DigitalOcean control panel create a **separate [model access key](https://docs.digitalocean.com/products/inference/how-to/manage-model-access-keys/)** for `deepseek-v4-pro-0813` only. Choose **No VPC network** for this key. [Harness cannot use VPC-restricted model keys](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/details/limits/). The web app and worker can keep their VPC restriction.
 
-The helper can run commands inside its computer. Never mount personal repositories, database credentials or broad cloud tokens. Review the [environment spec](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/reference/environment-spec/) and [provider egress rules](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/concepts/egress/). The helper manifest lists just the inference and callback hosts. The platform can also allow its own infrastructure hosts. Keep [verifier.yaml](../../infra/managed/verifier.yaml) separate with `harness: none` and `egress: []`.
+The [helper template](../../infra/managed/project.yaml) uses the OpenAI-compatible slot `OPENAI_API_KEY` for either provider. On the DigitalOcean path, fill the slot with the **DigitalOcean** helper key. Leave the app’s `OPENAI_API_KEY` unset.
 
-Pick one exact project route for the initial trial. The table uses route identifiers from [the model list](../../lib/household-models.ts). Confirm model availability on your own account first.
+| [Project work](../../lib/household-models.ts) selection | Helper `MODEL` | `OPENAI_BASE_URL` and inference secret URL | Inference host |
+| --- | --- | --- | --- |
+| `deepseek-v4-pro-0813` | `deepseek-v4-pro-0813` | `https://inference.do-ai.run/v1` | `inference.do-ai.run` |
+| `direct:gpt-6.1-terra` | `gpt-6.1-terra` | `https://api.openai.com/v1` | `api.openai.com` |
 
-| Project selection in the app | Helper `MODEL` | `OPENAI_BASE_URL` and secret URL | Inference host | Helper key |
-| --- | --- | --- | --- | --- |
-| `deepseek-v4-pro-0813` | `deepseek-v4-pro-0813` | `https://inference.do-ai.run/v1` | `inference.do-ai.run` | DigitalOcean inference |
-| `direct:gpt-6.1-terra` | `gpt-6.1-terra` | `https://api.openai.com/v1` | `api.openai.com` | OpenAI Direct |
+Use Bash at the repo root after installing dependencies. Supply `install_name` (a short, unique lowercase app name), `private_dir` (a private directory outside Git) and the actual `BETTER_AUTH_URL`. The following creates two local drafts and refuses to overwrite existing ones.
 
-Both examples use the OpenAI-compatible **slot name** `OPENAI_API_KEY`. Supply a dedicated key for the provider in that row. Keep the key out of YAML. With operator access, [create each immutable configuration](https://docs.digitalocean.com/reference/doctl/reference/harness-runtime/config/create/) using a unique name. The commands below **create remote resources**. Set `PROJECT_SPEC` to your edited private file and `HELPER_KEY_FILE` to a protected, temporary file containing only the helper model key. Verify the intended team and account first.
-
-```sh
-doctl harness-runtime config create --name sammy-project-v1 \
-  --spec "$PROJECT_SPEC" --secret OPENAI_API_KEY=- < "$HELPER_KEY_FILE"
-doctl harness-runtime config create --name sammy-verifier-v1 \
-  --spec infra/managed/verifier.yaml
+```bash
+set +x
+umask 077
+helper_name="${install_name:?}-project-v1"
+verifier_name="${install_name:?}-verifier-v1"
+node --import tsx - "${private_dir:?}" "${BETTER_AUTH_URL:?}" "$helper_name" "$verifier_name" <<'NODE'
+const { readFileSync, writeFileSync } = require('node:fs')
+const { join } = require('node:path')
+const { projectCallback } = require('./lib/installation.ts')
+const [dir, origin, helper, verifier] = process.argv.slice(2)
+const endpoint = projectCallback(origin)
+if (!endpoint || endpoint.hostname === 'sammy.example') throw Error('Check the final HTTPS origin')
+for (const [kind, name] of [['project', helper], ['verifier', verifier]]) {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw Error('Check the installation name')
+  const spec = readFileSync('infra/managed/' + kind + '.yaml', 'utf8')
+    .replace('name: sammy-' + kind, 'name: ' + name)
+    .replaceAll('sammy.example', endpoint.hostname)
+  writeFileSync(join(dir, kind + '.yaml'), spec, { flag: 'wx', mode: 0o600 })
+}
+NODE
 ```
 
-Record both configuration UUIDs privately and remove the temporary key file. Supply the settings below to **web and worker** at runtime, replacing each placeholder. Use the complete selection, including any `direct:` prefix, as the JSON key. Use lowercase UUIDs. Each selection needs its own unique helper UUID. Use a different UUID for the verifier.
+Check both callback URLs and the allowed host list. Leave `FAMILY_MCP_TOKEN` set to `unbound-project`. Use only `family` for MCP and only the inference and callback hosts in the [egress list](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/concepts/egress/). The platform can also allow its own infrastructure hosts. Keep [verifier.yaml](../../infra/managed/verifier.yaml) at `harness: none` and `egress: []`. For a different provider, update all fields in its row above and use a key for that provider.
+
+**The next commands create remote resources.** Verify the active `doctl` team. Choose [team-unique names](https://docs.digitalocean.com/reference/doctl/reference/harness-runtime/config/create/) for these immutable configurations. Point `HELPER_KEY_FILE` to a protected temporary file containing only the helper key, or replace the input redirection with a pipe from a secret manager. Keep credential values out of YAML, arguments and logs.
+
+```bash
+helper_id=$(doctl --http-retry-max 0 harness-runtime config create --name "$helper_name" \
+  --spec "$private_dir/project.yaml" --secret OPENAI_API_KEY=- \
+  --format ID --no-header < "${HELPER_KEY_FILE:?}")
+```
+
+Record the returned UUID privately, then remove the temporary key file. On timeout or missing ID for either command, find the exact name with `doctl harness-runtime config list` before retrying. Confirm helper creation before continuing.
+
+```bash
+verifier_id=$(doctl --http-retry-max 0 harness-runtime config create --name "$verifier_name" \
+  --spec "$private_dir/verifier.yaml" --format ID --no-header)
+```
+
+Record this UUID too. Configure the following on **web and worker** at runtime. Replace `HELPER_CONFIG_UUID` with `$helper_id` and `VERIFIER_CONFIG_UUID` with `$verifier_id`. Use distinct lowercase UUIDs, one helper per exact model selection including any `direct:` prefix.
 
 ```dotenv
 SAMMY_MANAGED_MODEL_CONFIGS={"project":{"deepseek-v4-pro-0813":"HELPER_CONFIG_UUID"}}
 SAMMY_WORKSPACE_CONFIG_ID=VERIFIER_CONFIG_UUID
 ```
 
-Create a new immutable configuration when changing provider, origin or credential. For a new model selection, add its mapping alongside the old one. Keep the exact old selection, UUID, credentials and callback available to both web and worker until existing requests finish. To replace the UUID for the **same** selection or change the callback host, arrange a maintenance window and let affected projects finish first.
-
-An accepted session stays bound to its original helper and verifier UUIDs. If a worker sees a changed or missing mapping or verifier, it pauses that work. The deadline continues to run. Restore the exact settings on all workers before the deadline to resume. If a credential is compromised, revoke it immediately and review affected runs before making further requests.
-
 ## 3. Authorize session operations
 
-Use one of these methods. A model key alone cannot open a computer.
+Choose one method. Authorize the runtime separately from the operator who provisions infrastructure. The [Harness API](https://docs.digitalocean.com/reference/api/reference/harness-runtime/) permissions **extend across the team**. Configuring two UUIDs controls Sammy’s choices but does not limit the token to one DigitalOcean project. Get approval for this scope. Keep the account’s provisioning credential out of the app, helper and verifier.
 
-- **Token** — set `SAMMY_WORKSPACE_AUTH=token` and inject a dedicated `SAMMY_WORKSPACE_TOKEN` with only the required Harness session permissions on web and worker.
-- **OAuth** — set `SAMMY_WORKSPACE_AUTH=oauth` on both components and omit the token. Enroll a dedicated renewable provider grant once using the trusted migration login, CA and the installation’s original `BETTER_AUTH_SECRET`. The restricted runtime can refresh the stored grant. Keep the enrollment material away from logs and shell history.
+| Required scope | What Sammy uses it for |
+| --- | --- |
+| `agent_harness_session:create` | Create sessions |
+| `agent_harness_session:read` | Read configurations, sessions, events and results |
+| `agent_harness_session:operate` | Send work, transfer files and run verification commands |
+| `agent_harness_session:manage` | Update the session secret and destroy sessions |
 
-The OAuth enrollment command reads a JSON object from standard input. Its fields are `clientId`, `accessToken`, `refreshToken`, numeric `expiresAt` in Unix milliseconds and a space-delimited `scope` containing exactly `agent_harness_session:create`, `agent_harness_session:manage`, `agent_harness_session:operate` and `agent_harness_session:read`. Have your secret manager supply the JSON through a pipe or a protected temporary file. This replaces an existing workspace grant for the installation.
+**Token.** In **Account → API → Tokens**, [generate a personal access token](https://docs.digitalocean.com/reference/api/create-personal-access-token/) with a dedicated name, finite expiration and **Custom Scopes**. Choose only the four above. Leave sharing off. Save the one-time value in a secret manager, record its expiry and plan [rotation](#rotate-the-session-token). Set `SAMMY_WORKSPACE_AUTH=token` and inject `SAMMY_WORKSPACE_TOKEN` as an encrypted runtime secret on web and worker only.
+
+**OAuth.** Set `SAMMY_WORKSPACE_AUTH=oauth` on both components and omit the token. Enroll a dedicated renewable grant once using the migration login, CA and original `BETTER_AUTH_SECRET`. The restricted runtime can refresh this grant. Supply a JSON object through a secret manager or protected file containing `clientId`, `accessToken`, `refreshToken`, numeric `expiresAt` in Unix milliseconds and `scope` as a space-separated string of exactly the four scopes above. Enrollment replaces any existing workspace grant.
 
 ```sh
 node --experimental-strip-types scripts/enroll-sender.ts --workspace < "$WORKSPACE_GRANT_FILE"
@@ -70,19 +101,79 @@ node --experimental-strip-types scripts/enroll-sender.ts --workspace < "$WORKSPA
 
 ## 4. Verify before granting access
 
-1. Run `pnpm run doctor --database` with the **restricted runtime** settings. Check `workspace`, default models, enrollment and bundles on the process that runs background queues. The doctor checks local prerequisites. Provider access and live session permissions still need a trial.
-2. In **Household → Models**, confirm the selected **Project work**, **Project result review** and **Image and file preview review** routes as well as Sammy and family review. Give the app a key for each selected app-side provider. The default reviewers use DigitalOcean. Enable **Projects & files** for the household and one fictional test profile. Web, image and Google access are independent choices.
-3. After approving the cost and data transfer, request a short table of invented planet names in a CSV file. Check its contents, confirm another profile cannot read it and inspect review and cleanup status. Revoke project permission and confirm the profile cannot start more work. For a free, simulated check of handoff and revocation, use [the isolated database rehearsal](../development/database.md#rehearse-a-change-locally) with `--projects`.
+Deploy the runtime settings and bundle build together. Check the active web and worker revisions and migration as described in the [hosting guide](../start/digitalocean.md). Run `pnpm run doctor --database` in a trusted environment with the **restricted runtime** settings. In an App Platform runtime use `node --import tsx scripts/doctor.ts --database`. Check bundles on the process running queues. The doctor uses default models, so it can flag chat and workspace on a Flash-only key even when the saved choices are valid.
+
+In **Household → Models**, save the [DigitalOcean open models](providers.md#digitalocean-open-models), including **DeepSeek V4 Pro 0813** for **Project work** and **DeepSeek V4.1 Flash** for both project reviewers. Check saved settings in **Connections** and verify a [reviewed chat](providers.md#first-real-answer). Keep unrelated tools off.
+
+### Check both configurations
+
+Run this in the worker’s runtime shell (web for in-process queues) with the deployed settings. It reads two configurations, starts no sessions and sends no inference requests. OAuth may refresh its grant. For another route, change `selection` first.
+
+```bash
+node --import tsx - <<'NODE'
+const { configForModel, verifierConfig } = require('./lib/managed-config.ts')
+const { providerJson, verifiedModel } = require('./lib/managed-provider.ts')
+const { privateSandboxManifest } = require('./lib/workspace-sandbox.ts')
+async function check() {
+  const selection = 'deepseek-v4-pro-0813'
+  const helper = configForModel('project', selection)
+  const verifier = verifierConfig()
+  if (!helper || !verifier) throw Error()
+  await verifiedModel(helper, 'project', AbortSignal.timeout(15000), selection)
+  const { config } = await providerJson('/configs/' + verifier, 'GET')
+  if (config?.id !== verifier || !privateSandboxManifest(config.manifest)) throw Error()
+  console.log('Helper and verifier policies matched')
+}
+check().catch(() => {
+  console.error('Check session authorization, model, origin and policies')
+  process.exitCode = 1
+}).finally(() => require('./lib/db.ts').db.end())
+NODE
+```
+
+Expect **Helper and verifier policies matched**. Only a live project proves session updates, inference and cleanup. For an offline handoff and revocation exercise see [database rehearsal](../development/database.md#rehearse-a-change-locally) with `--projects`.
+
+### Workbook test
+
+Confirm costs and data transfer for one fictional project. In [Parental controls](../household/controls.md), set **Projects & files** to **Keep off** for the second profile. Let just the test profile **Follow household**. Enable the tool under **Settings → Household tools**, sign in as the permitted member and send this request.
+
+> Start a project and give me a downloadable Excel workbook called planets.xlsx with one sheet named Planets. Use Name and Moons as column headers. Add Earth with 1 and Mars with 2. Use plain values.
+
+| Check | Expected result |
+| --- | --- |
+| [Worker logs](diagnostics.md#provider-refusals-and-retries) | Follow `source=sammy_project` for the same `turnId` across attempts. Look for `managed_computer_bound` with the chosen helper model, `sandbox_ready` for the helper and **`sandbox_opened` for the verifier**. |
+| Review | `artifact_checked` with `tool=xlsx`, `inference` with the intended project reviewer, `review` with `reason=allowed` and `published` with `hasFile=true`. |
+| Download | One current file in Saved. Open the actual workbook and verify one Planets sheet with both headers in row 1, Earth and Mars in A2 and A3 and numbers 1 and 2 in B2 and B3. |
+| Permissions | Signed-out visitors and the second member cannot open the same download. Revoke the first profile’s permission and verify it cannot start another project. Existing approved files can remain readable. Restore only intended grants. |
+| Cleanup | Capture both session IDs as described below. Check worker logs for `sandbox_removed`. Confirm both sessions were destroyed, including retries. Investigate outstanding `cleanup_error` or `cleanup_retry` events before declaring success. |
+
+While the test runs, [filter sessions](https://docs.digitalocean.com/reference/doctl/reference/harness-runtime/list/) by these two configuration IDs. Keep just the session IDs for this trial window in your private record.
+
+```bash
+doctl harness-runtime list --format SessionID,ConfigID,Status,CreatedAt --no-header | \
+  awk -v h="${helper_id:?}" -v v="${verifier_id:?}" '$2 == h || $2 == v'
+```
+
+After cleanup, check each ID with [`GET /v2/harness-runtime/sessions/{session_id}`](https://docs.digitalocean.com/reference/api/reference/harness-runtime/). Expect `SESSION_STATUS_DESTROYED` or confirmed removal. A single empty list page is inconclusive.
+
+A CSV tests delivery. A one-page PDF can exercise visual review. Both skip the [independent workbook and game verifier](../../lib/workspace-task.ts).
 
 ## Diagnose a stalled project
 
-- **403 on session update** — check team eligibility and session authorization. Keep the URL-bound secret and callback restrictions intact.
-- **Unexpected manifest** — compare the exact route, model, secret URLs, tool and host list. Confirm the verifier UUID points to the closed sandbox. A newly created config is required to change immutable settings.
-- **429** — identify the failing stage, provider, model and credential. Check computer capacity, helper inference and app-side review separately.
-- **Worker restarted or temporarily lost database access** — let the next worker resume the accepted run and its files. Avoid submitting duplicate work or deleting its computer. Revoking profile permission intentionally stops the project.
+- **403 on session update** — check `harness_error` with `tool=update`, the team’s session update eligibility and the `manage` scope. Keep the URL-bound secret and callback restrictions in place.
+- **403 on inference** — identify the model and credential. Check [private DNS](../start/digitalocean.md#private-inference-dns) for the app and **No VPC network** for the helper.
+- **Unexpected manifest** — compare the exact route, model, secret URLs, tool and host list. [Helper](../../lib/managed-provider.ts) and [verifier](../../lib/workspace-sandbox.ts) policies validate the provider’s returned manifests. Replace an incorrect immutable configuration.
+- **429 or session quota** — identify the failing stage, provider, model and credential. Check session capacity, helper inference and app-side review separately. A 409 with `reason=session_quota_exceeded` indicates a session limit.
+- **Worker restarted or lost database access** — allow the next worker to resume accepted work. Avoid duplicate submissions or removing an active computer. Revoking profile permission intentionally stops the project.
+
+## Rotate the session token
+
+Before expiry, create a replacement with the same four scopes. Update the encrypted runtime secret on web and worker, verify both configuration reads and complete the workbook test including cleanup. Then revoke the old token. If compromised, revoke immediately and follow [incident recovery](diagnostics.md#suspected-disclosure).
+
+A helper key, model or origin change requires a **new immutable configuration**. Keep old mappings and credentials available until affected projects finish. To change a UUID for the same selection, replace the verifier or switch the callback, drain those projects first. A worker that sees a changed or missing binding can pause an accepted request while its deadline continues. Restore the exact original settings on all workers before that deadline to resume.
 
 ## Disconnect project computers
 
-Withdraw project access and let the workers finish cancellation and cleanup. Check the provider for remaining sessions, files and charges before retiring its session credentials. Preserve [approved project history and recovery material](backup.md). Keep unrelated model and storage credentials in place if other features still need them.
+Withdraw project access, wait for cancellation and cleanup and check the provider for remaining sessions and charges. Preserve [approved history and recovery material](backup.md). Revoke the dedicated grant. For OAuth, also run `node --experimental-strip-types scripts/enroll-sender.ts --workspace --remove` using the trusted migration connection to remove the local enrollment. Search enrollment is separate.
 
-Revoke the provider grant. If you used OAuth, run `node --experimental-strip-types scripts/enroll-sender.ts --workspace --remove` with the migration login and the correct database to remove just that local enrollment. The search enrollment is separate. Remove the installation’s project settings and token on web and worker, restart both and confirm **Projects & files** is unavailable. Deleting a local grant alone cannot stop a running computer or revoke credentials held by the provider. Review [incident recovery](diagnostics.md#suspected-disclosure) if access was lost.
+Remove the project settings and token on web and worker, restart both and confirm **Projects & files** is unavailable. Retire only the installation’s own configurations and helper key. Keep unrelated model and storage credentials in place. Removing a local grant alone leaves the provider credential valid.

@@ -18,7 +18,7 @@ Installations answer three different questions.
 
 **OpenAI Direct.** Use a separate [OpenAI API project](https://help.openai.com/en/articles/9186755-managing-your-work-in-the-api-platform-with-projects) with a restricted service key and suitable limits. Set `OPENAI_API_KEY` on the processes that make those requests. An owner must explicitly select the Direct options. The same model name may be available through different providers. Check both the model and the provider on every role. Direct inference uses OpenAI billing even when DigitalOcean hosts the computer.
 
-The default doctor can report missing DigitalOcean settings when the owner has selected a different route. Check the saved roles in the app. Memory extraction and memory review need DigitalOcean. A Direct-only installation has no live qualification in this candidate. Missing or retired selections can require an owner to choose a replacement. Do that before the next attempt. Avoid modifying the database by hand.
+The default doctor can report missing DigitalOcean settings when the owner has selected a different route. Check the saved roles in the app. Memory extraction and memory review need DigitalOcean. Test each role you intend to enable on your own account. Missing or retired selections can require an owner to choose a replacement. Do that before the next attempt. Avoid modifying the database by hand.
 
 ## Use a restricted DigitalOcean key
 
@@ -29,6 +29,21 @@ For a text-only installation using DeepSeek V4.1 Flash, set `DO_INFERENCE_MODELS
 For [Projects](projects.md), also choose Flash for project result and preview review. The remote helper uses its own key and configuration. Its model does not need to appear in the app key’s list. The app list does not limit OpenAI Direct calls under a separate OpenAI key.
 
 If your key is restricted to a VPC, follow the [private DNS instructions](../start/digitalocean.md#private-inference-dns). Test one small exchange and confirm both the answer and its review.
+
+## DigitalOcean open models
+
+Use this set for the [DigitalOcean deployment](../start/digitalocean.md). It runs without an OpenAI Direct key. The **owner** saves selections under **Household → Models**. Setting a key or an allowlist does not change existing choices. Configure the helper mapping before selecting Project work. Keep the existing household during changes and let pending work finish.
+
+| Where | Model | Jobs |
+| --- | --- | --- |
+| Web and worker | `deepseek-v4.1-flash` | Sammy, Family content review, Chat titles, Background memory, Memory review, Twenty Questions, Project result review, Image and file preview review |
+| Project helper | `deepseek-v4-pro-0813` | Project work |
+| Isolated verifier | None | Independent workbook and game validation |
+
+1. Create a [model access key](https://docs.digitalocean.com/products/inference/how-to/manage-model-access-keys/) for Flash only. Choose the app VPC. Set `DO_INFERENCE_API_KEY`, `DO_INFERENCE_MODELS=deepseek-v4.1-flash` and [private DNS](../start/digitalocean.md#private-inference-dns) for web and worker.
+2. Create a separate key restricted to the Pro model. Choose **No VPC network** because [Harness computers cannot use VPC-scoped keys](https://docs.digitalocean.com/products/managed-agents/agent-harness-runtime/details/limits/). Supply this key only at [helper creation](projects.md#2-create-a-helper-configuration-and-an-isolated-verifier). The model endpoint is DigitalOcean even though the helper uses an OpenAI-compatible secret name.
+3. Save all nine roles above. Keep image generation, voice, dictation, pairing, web research, external accounts and billing connections off for this configuration. Preview review is separate from image generation. An unavailable image choice may remain visible.
+4. Check **Connections** as owner and the real exchange described in [First real answer](#first-real-answer). The command-line doctor checks the catalog defaults, including models outside this key. Run it without `--require-default-chat`. Verify the selected jobs through saved settings, recent activity and an approved project. Investigate a missing model or different payer before proceeding.
 
 ## Estimate the cost
 
@@ -88,7 +103,7 @@ Use a fictional drawing. Verify it can be opened only by the appropriate member 
 
 ### Projects and Google
 
-- [Projects](projects.md) require separate remote configurations, session credentials, an HTTPS callback, worker tool bundles and reviewers. Test a small CSV before enabling additional tools. An action grant cannot provision a project computer.
+- [Projects](projects.md) require separate remote configurations, session credentials, an HTTPS callback, worker tool bundles and reviewers. Use the [workbook test](projects.md#workbook-test) to check both computers. A CSV exercises only the helper. An action grant cannot provision a project computer.
 - [Google](google.md) uses a separate OAuth client, custom gateway, encryption key and per-profile consent. Verify a read, a denied action and revocation with disposable accounts. Google credentials are independent of either model key.
 
 ### Voice and dictation

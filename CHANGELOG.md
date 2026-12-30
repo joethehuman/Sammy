@@ -14,6 +14,8 @@ Sammy supports one household per installation. These changes require a new datab
 
 ### Installation and maintenance
 
+- Document a [full DigitalOcean deployment](docs/start/digitalocean.md) for developers and coding agents, including managed PostgreSQL, restricted model keys, a Projects workbook test and operator handoff.
+
 - Add native and Docker demos with temporary synthetic profiles and scripted responses. Keep regular sign-up closed. Restore owner access from a private terminal.
 - Make ordinary web setup independent of project tool downloads. Add a settings catalog, restricted-role checks, diagnosis by model and provider, usage estimates and optional worker configuration.
 - Use the 001 baseline and ordered follow-up migrations with digest checks. Rehearse a populated upgrade and matched restore with private files and game progress. Omit temporary review text from the paired backup.

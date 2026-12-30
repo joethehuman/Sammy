@@ -1,6 +1,6 @@
-# Optional Projects only. See docs/operations/projects.md.
-# In a private copy, replace sammy.example in all three places. Use a scoped
-# helper inference key via doctl --secret OPENAI_API_KEY=- at creation time.
+# See docs/operations/projects.md for the callback host and unique name.
+# Use a separate helper key with No VPC network and the model below.
+# Supply the key at creation with doctl --secret OPENAI_API_KEY=-.
 name: sammy-project
 harness: opencode
 size: mars-2vcpu-4gb

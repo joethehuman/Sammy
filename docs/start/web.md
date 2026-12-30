@@ -2,6 +2,8 @@
 
 This path creates a **persistent installation** for one household. [Try the disposable demo](demo.md) first if you only want to explore. You can set up accounts and inspect settings with no inference keys. Actual chat and family review need a paid provider account. Text sent to a configured model can include the question, context and review material.
 
+For App Platform, follow [Deploy Sammy on DigitalOcean](digitalocean.md) from the beginning. It covers the managed database and a full Projects deployment. The local database commands below are for a self-managed installation.
+
 ## 1. Prepare the application
 
 Follow the [prerequisites](prerequisites.md) to install Node, pnpm and PostgreSQL. The examples use Bash, the dedicated local database on port 55432 and a web server on port 3000. If your terminal uses another shell, start Bash with `bash` before pasting the administrative function. Start in this repository with a clean shell. Exported variables take precedence over `.env.local`.

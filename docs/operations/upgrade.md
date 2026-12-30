@@ -1,5 +1,7 @@
 # Upgrade and roll back
 
+On DigitalOcean, use the [release commands and checks](digitalocean-lifecycle.md#release-a-new-commit) alongside this guide.
+
 Use a database created by this project. The [local upgrade test](../development/database.md) starts with a populated `001_baseline.sql` fixture and applies the remaining migrations. It cannot import other migration histories. Do not point a new installation at a different household’s database.
 
 ## Decide whether to proceed

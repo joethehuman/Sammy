@@ -2,6 +2,8 @@
 
 Sammy runs as one installation per household. The web app owns the accounts, permissions, conversation history and background work. The operator provides hosting, account recovery, backups, service credentials and updates. Installing the source does not subscribe anyone to a hosted service or automatic updates.
 
+For a complete hosted household, follow [the DigitalOcean deployment](../start/digitalocean.md). It includes both project computers. Household and profile permissions still control who can start work.
+
 ## Choose an installation
 
 | Goal | Components | Limits |
