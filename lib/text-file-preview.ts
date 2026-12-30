@@ -64,11 +64,8 @@ function sheetRelationshipId(sheet: XmlElement) {
   for (const [name, id] of Object.entries(sheet.attribs)) {
     if (!name.endsWith(":id")) continue;
     const attribute = "xmlns:" + name.slice(0, -3);
-    for (
-      let node: XmlElement | null = sheet;
-      node;
-      node = node.parent && DomUtils.isTag(node.parent) ? node.parent : null
-    ) {
+    // The nearest declaration wins. A document node has no attributes.
+    for (let node: XmlElement["parent"] = sheet; node && "attribs" in node; node = node.parent) {
       if (!Object.hasOwn(node.attribs, attribute)) continue;
       if (node.attribs[attribute] === relationshipNamespace) return id;
       break;

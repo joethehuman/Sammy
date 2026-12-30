@@ -33,6 +33,26 @@ test("Office previews parse the first visible worksheet and resolve relationship
   assert.deepEqual(readTextFilePreview(workbook, "xlsx"), { rows: [["Tea & Cocoa", "", "Mango", "42"]] });
 });
 
+test("spreadsheet previews use the nearest declaration for a worksheet relationship", () => {
+  const rels = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  function workbook(outer: string, inner: string) {
+    return zipSync({
+      "xl/workbook.xml": strToU8(`<workbook ${outer}><sheets ${inner}><sheet r:id="one"/></sheets></workbook>`),
+      "xl/_rels/workbook.xml.rels": strToU8(
+        '<Relationships><Relationship Id="one" Target="worksheets/one.xml"/></Relationships>',
+      ),
+      "xl/worksheets/one.xml": strToU8(
+        '<worksheet><sheetData><row><c r="A1"><v>17</v></c></row></sheetData></worksheet>',
+      ),
+    });
+  }
+  const valid = `xmlns:r="${rels}"`;
+  const other = 'xmlns:r="urn:other"';
+  assert.deepEqual(readTextFilePreview(workbook(other, valid), "xlsx"), { rows: [["17"]] });
+  assert.throws(() => readTextFilePreview(workbook(valid, other), "xlsx"), /No worksheet/);
+  assert.throws(() => readTextFilePreview(workbook("", ""), "xlsx"), /No worksheet/);
+});
+
 test("Word preview returns text and rejects invalid XML or external declarations", () => {
   const document = (xml: string) => zipSync({ "word/document.xml": strToU8(xml) });
   const good = document(
