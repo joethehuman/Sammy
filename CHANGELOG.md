@@ -1,5 +1,13 @@
 # Changes
 
+## 0.1.1 · December 30, 2026
+
+- The handheld now greets you and reports missed speech or connection trouble in your selected voice. Each of the seven voices has its own three AI-generated recordings and playback levels. Version 0.1.0 used one voice for these lines.
+- Check all 21 recordings when building. [Custom recordings](firmware/README.md#custom-spoken-prompts) remain opt-in and keep their own levels. The separate diagnostic sound check is unchanged.
+- Identify AI-generated speech in voice settings and explain [what plays locally](docs/household/privacy.md#voice-and-recording).
+
+To hear the change on a 0.1.0 handheld, [build the firmware](firmware/README.md#build-for-your-own-installation) in a fresh build directory for the same server, then follow the [USB installation guide](firmware/install.md). You can keep your current server and pairing. There are no database migrations, provider changes or new keys required. Web-only households can skip this update.
+
 ## 0.1.0 · December 30, 2026
 
 The first public release includes the web app, project worker, optional handheld firmware source and two ways to [try Sammy locally](docs/start/demo.md) without provider keys. Sammy is [source-available](LICENSE) for self-hosting, with one household per installation.

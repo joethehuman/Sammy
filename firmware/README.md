@@ -75,10 +75,15 @@ cover the art, fonts, calibration samples and board code, including the
 
 ## Custom spoken prompts
 
-The built-in greeting and two failure messages use one offline synthetic
-voice. Changing a profile’s voice changes Live speech and note replies.
-To give each selection its own local cues, use recordings you have permission
-to embed. A normal build needs no recordings, speech engine or provider key.
+The handheld includes **21 AI-generated recordings**. Each of the seven
+voices has a greeting, “I didn’t catch that” and “I can’t connect.”
+Choose a voice under **Customize Sammy**. After the board syncs, the local
+lines follow that choice. You can switch voices without rebuilding. Tell
+members that Sammy’s voice is AI-generated before they use the handheld.
+
+The standard build needs no speech engine or provider key. Playback uses
+the files on the board. To replace them, choose recordings you have permission
+to use and follow these steps.
 
 1. Keep your WAVs outside the checkout. Use 16 kHz mono, signed 16-bit PCM,
    up to three seconds per file and 0.25 to 1.6 seconds of speech per line.
@@ -98,9 +103,10 @@ python verify_build.py -B build-prompts
 The encoder writes the complete set to the ignored `private-prompts/`
 directory. Move that directory aside before encoding another set. Keep any
 image containing private audio private. Run `unset SAMMY_PRIVATE_PROMPTS`
-and return to the default build directory for the built-in voice. See
-[reproducing the local speech](../docs/development/firmware-assets.md#reproduce-the-local-speech)
-for the wording, generator and tests.
+and return to the default build directory for the built-in voices. The
+encoder levels your recordings separately. The built-in gain adjustments
+apply only to their matching recordings. See [the audio guide](../docs/development/firmware-assets.md#reproduce-the-local-speech)
+for the wording, sources and listening checks.
 
 ## Family pairing
 
@@ -223,7 +229,7 @@ The upper-right trace follows audio level. The active profile’s pixel Sammy an
 
 Family review follows speech. A decline clears queued playback and briefly shows **Reply removed**. The schedule shows **Quiet hours** or **Quiet until** with the household end time. A call already answering stops taking input and drains its answer. An accepted voice note can finish silently in the member’s chat. **Pair Sammy** appears when pairing is required.
 
-If a recording has no usable speech, Sammy can say “I didn’t catch that.” A failed connection before work could be submitted can play “I couldn’t connect.” BOOT stops the line. PWR can start a fresh interaction immediately, with input held closed through the speaker tail. Sammy stays silent on cancellation, quiet hours, or an uncertain submission. Check chat before repeating a request that may have gone through.
+If a recording has no usable speech, Sammy can say “I didn’t catch that.” A failed connection before work could be submitted can play “I can’t connect.” BOOT stops the line. PWR can start a fresh interaction immediately, with input held closed through the speaker tail. Sammy stays silent on cancellation, quiet hours, or an uncertain submission. Check chat before repeating a request that may have gone through.
 
 ### Leaving Twenty Questions
 

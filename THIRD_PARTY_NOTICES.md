@@ -40,9 +40,10 @@ icon sizes to the blue avatar. See [Sammy’s software license](LICENSE) and [ar
   the Muse port by Meta Platforms and affiliates, the
   [Apache 2.0 text](firmware/main/muse/LICENSE), [Silkscreen and its OFL
   notice](firmware/art/fonts/Silkscreen-OFL.txt), vendor libraries and game art.
-  The default local cues and audio checks use [CMU Flite 2.2](firmware/audio/FLITE-COPYING.txt)
-  and its [US English SLT voice](firmware/audio/SLT-NOTICE.txt). See the
-  [offline generator](firmware/audio/prompts.py) for the exact phrases.
+  The 21 built-in spoken lines are AI-generated recordings made for Sammy
+  with OpenAI’s GPT-Live and Realtime APIs. See [recording details](docs/development/firmware-assets.md#reproduce-the-local-speech).
+  The separate duplex sound check uses [CMU Flite 2.2](firmware/audio/FLITE-COPYING.txt)
+  and its [US English SLT voice](firmware/audio/SLT-NOTICE.txt).
 - [Game assets and notices](docs/development/game-assets.md) cover the
   [Binjgb fork](public/game-boy/BINJGB-LICENSE.md), [original emulator](public/game-boy/BINJGB-LICENSE.txt),
   [GB Studio](public/game-boy/GB-STUDIO-LICENSE.txt), [device artwork](public/game-boy/CHROMATIC-LICENSE.txt),

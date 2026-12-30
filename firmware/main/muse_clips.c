@@ -3,28 +3,22 @@
 #define DECLARE(line, voice) \
     extern const uint8_t line##_##voice##_start[] asm("_binary_" #line "_" #voice "_ima_start"); \
     extern const uint8_t line##_##voice##_end[] asm("_binary_" #line "_" #voice "_ima_end");
-#define RECORDINGS(voice) \
+#define RECORDINGS(voice, greeting_gain, missed_gain, connect_gain) \
     DECLARE(greeting, voice) DECLARE(missed, voice) DECLARE(connect, voice)
-MUSE_RECORDINGS(RECORDINGS)
+MUSE_CLIPS(RECORDINGS)
 #undef RECORDINGS
 #undef DECLARE
 
-#define CLIP(line, voice) { line##_##voice##_start, line##_##voice##_end }
-#define ENTRY(name, voice) \
-    { #name, { [CLIP_GREETING] = CLIP(greeting, voice), \
-               [CLIP_MISSED] = CLIP(missed, voice), \
-               [CLIP_CONNECT] = CLIP(connect, voice) } },
-#ifdef SAMMY_PRIVATE_PROMPTS
-#define ROW(name) ENTRY(name, name)
-#else
-#define ROW(name) ENTRY(name, default)
-#endif
+#define CLIP(line, voice, gain) { line##_##voice##_start, line##_##voice##_end, MUSE_TRIM(gain) }
+#define ROW(voice, greeting_gain, missed_gain, connect_gain) \
+    { #voice, { [CLIP_GREETING] = CLIP(greeting, voice, greeting_gain), \
+                [CLIP_MISSED] = CLIP(missed, voice, missed_gain), \
+                [CLIP_CONNECT] = CLIP(connect, voice, connect_gain) } },
 static const struct {
     const char *name;
     muse_clip_t clips[CLIP_CONNECT + 1];
-} recordings[] = { MUSE_VOICES(ROW) };
+} recordings[] = { MUSE_CLIPS(ROW) };
 #undef ROW
-#undef ENTRY
 #undef CLIP
 
 // Pointers refer only to flash, never to a transient JSON value.

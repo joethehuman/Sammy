@@ -10,10 +10,10 @@ Sammy is a self-hosted AI companion for one household. Ask a question in a brows
 
 ## Try it locally
 
-For a reproducible demo, start with [Sammy 0.1.0](CHANGELOG.md). If you already have a checkout, run the demo from its root.
+For a reproducible demo, start with [Sammy 0.1.1](CHANGELOG.md). If you already have a checkout, run the demo from its root.
 
 ```sh
-git clone --branch v0.1.0 --single-branch https://github.com/joethehuman/Sammy.git
+git clone --branch v0.1.1 --single-branch https://github.com/joethehuman/Sammy.git
 cd Sammy
 ```
 

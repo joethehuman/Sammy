@@ -33,7 +33,7 @@ The `power-status` fields `ip_ms`, `clock_ms`, `socket_ms` and `ready_ms` report
 
 When the saved Wi-Fi and network clock are ready, the board opens a certificate-verified WebSocket to the bound host at `/api/voice/device`. The bound device token authenticates the upgrade. WebSocket readiness opens no model session. The gateway opens live inference on an explicit call request. Keepalive is 20 seconds, the dead-peer limit is 60 seconds, and an unused link rests after ten minutes. A new press or wake restarts it. Network changes extend this window only while the audio hardware is awake. If a ready link lasted at least 20 seconds, the board can retry standby once after one second while still awake to the network. Failed handshakes and short-lived links back off from 5 to 120 seconds. Reconnecting never repeats the interrupted action.
 
-A tap waits up to six seconds for the authenticated gateway. Once the board queues the request it allows eight seconds for the matching `call.ready`. The microphone task checks the deadline even if the network task is blocked. Cancelling or timing out clears the action ID, so a late reply cannot open the microphone. A successful live session starts the 615 ms pair of rising chimes, followed by a local greeting when applicable. The greeting and two failure lines play from flash in independent 10 ms mono IMA ADPCM blocks at 16 kHz. The standard image shares one synthetic voice across all seven selections. A [custom image](README.md#custom-spoken-prompts) can embed a distinct set for each selection.
+A tap waits up to six seconds for the authenticated gateway. Once the board queues the request it allows eight seconds for the matching `call.ready`. The microphone task checks the deadline even if the network task is blocked. Cancelling or timing out clears the action ID, so a late reply cannot open the microphone. A successful live session starts the 615 ms pair of rising chimes, followed by a local greeting when applicable. The greeting and two failure lines play from flash in independent 10 ms mono IMA ADPCM blocks at 16 kHz. Each of the seven voice selections has its own three AI-generated recordings. A [custom image](README.md#custom-spoken-prompts) can replace all 21.
 
 The authenticated avatar and alert sync supplies the voice and time until quiet hours. The board caches the voice and whether quiet hours are configured per binding. A scheduled profile stays silent for local feedback after an offline reboot until a fresh schedule arrives. During a network outage the board respects the last known bedtime. A compatible gateway can supply a newer voice on an error. Before the first voice sync, local failures use the Marin slot. Greetings still require a valid gateway selection.
 
@@ -51,7 +51,7 @@ The microphone reader runs on core 1 above the display task. It checks the numbe
 
 A flow-controlled v3 call can retire near-zero padding once a reply closes. The board waits for speaker drain and checks for residual sound. While allowing time for a continuation, it can hold up to one packet of the member's first words in the existing unsent ring. Another phrase or a stop replaces those samples with timed silence. The blue rim appears only when input is admitted.
 
-Live answers, spoken game transitions, note replies and cached speech share [speech leveling](main/muse_speech.h). It follows strong syllables and raises softer speech by up to 5.46 dB. Boosted samples stay within half scale. Only the fixed recordings get a [smooth peak limit](main/muse_clips.h) after leveling. Each 160-sample block is processed once, including when the 615 ms chime leaves a half-full DMA descriptor. A greeting earns echo-guard overlap only when both its decoded and peak-limited block qualify as quiet.
+Live answers, spoken game transitions, note replies and cached speech share [speech leveling](main/muse_speech.h). It follows strong syllables and raises softer speech by up to 5.46 dB. Boosted samples stay within half scale. After leveling, each built-in recording gets its [individual gain adjustment](main/muse_clips.h). Private packs skip that adjustment. Both sets pass through the same smooth peak limiter. Each 160-sample block is processed once, including when the 615 ms chime leaves a half-full DMA descriptor. A greeting earns echo-guard overlap only when both the leveled block and the final block qualify as quiet.
 
 [Speaker gain](main/muse_volume.h) applies last, including to chimes, alarms, games, effects and calibration. The old slider squared the percentage, giving 40 log₁₀(p / 100) dB for nonzero p. Midpoints at −16, −9 and −3 dB map old settings to the nearest level. The first step is wider to give extra attenuation close to the face. The next two steps each roughly double amplitude. The calibrated codec endpoint is unchanged.
 
@@ -111,7 +111,7 @@ cc -std=c11 -Wall -Wextra -Werror tests/muse_duplex_host.c main/muse/muse_adpcm.
 "$scratch"/sammy-duplex
 ```
 
-The speech test exercises the default greeting, both six-second phrases of the duplex fixture, full-scale transitions, partial writes, mute and guard timing including clock rollover. It sweeps all four volume levels and 20 mic phases with synthetic quiet, early words and speaker echo. The uplink test includes discarding a held onset across the ring boundary.
+The speech test exercises all seven built-in greetings, both six-second phrases of the duplex fixture, full-scale transitions, partial writes, mute and guard timing including clock rollover. It sweeps all four volume levels and 20 mic phases with synthetic quiet, early words and speaker echo. The uplink test includes discarding a held onset across the ring boundary.
 
 ```sh
 cc -std=c11 -Wall -Wextra -Werror tests/muse_speech_host.c main/muse/muse_adpcm.c -lm -o "$scratch"/sammy-speech
@@ -124,7 +124,7 @@ The local speech test checks volume migration, failure selection, cooldowns, spl
 python -B -m unittest discover -s tests -p test_prompts.py
 ```
 
-To compare the default cues, export mono PCM at level four and measure each file separately. The first pass is the common leveler. The second includes the peak limiter. Add `-DSAMMY_PRIVATE_PROMPTS=1` to the `cc` command to test all 21 recordings in your own `private-prompts/` folder.
+To compare the default cues, export mono PCM at level four and measure each file separately. The first pass is the common leveler. The second includes the recording’s gain adjustment and peak limiter. Add `-DSAMMY_PRIVATE_PROMPTS=1` to the `cc` command to test all 21 recordings in your own `private-prompts/` folder.
 
 ```sh
 cc -std=c11 -Wall -Wextra -Werror tests/muse_local_host.c main/muse/muse_adpcm.c -lm -o "$scratch"/sammy-local

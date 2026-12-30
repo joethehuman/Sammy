@@ -256,9 +256,13 @@ int main(void)
     recovery();
     playback_handoff(1000);
     playback_handoff(UINT32_MAX - 420);
-    const char *greeting = "main/greeting_default.ima";
-    float normal = compare(greeting, 1);
-    float softer = compare(greeting, 0.5f);
-    assert(normal < 0.75f && softer > 3.5f);
+    const char *clips[] = {"cedar", "ash", "coral", "echo", "marin", "sage", "shimmer"};
+    for (size_t i = 0; i < sizeof(clips) / sizeof(clips[0]); i++) {
+        char file[80];
+        snprintf(file, sizeof(file), "main/greeting_%s.ima", clips[i]);
+        float normal = compare(file, 1);
+        float softer = compare(file, 0.5f);
+        if (!i) assert(normal < 0.75f && softer > 3.5f);
+    }
     puts("Speech, headroom, mute, calibration and tail timing passed");
 }

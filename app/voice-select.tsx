@@ -53,6 +53,9 @@ export function VoiceSelect({
         </label>
       )}
       {preview && <VoicePreview key={[voice, speed].join("/")} profile={profile} voice={voice} speed={speed} />}
+      <small className="col-span-full">
+        Sammy’s voice is AI-generated.{preview && " OpenAI charges for new samples."}
+      </small>
     </div>
   );
 }
@@ -113,7 +116,6 @@ function VoicePreview({ profile, voice, speed }: { profile: string; voice: strin
 
   return (
     <div className="preview">
-      <small>New voice samples use paid OpenAI speech.</small>
       <audio ref={player} hidden onEnded={() => setState("idle")} />
       <Button type="button" variant="outline" size="sm" onClick={play} disabled={state === "loading"}>
         {state === "loading" ? (
