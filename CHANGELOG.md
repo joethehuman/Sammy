@@ -1,5 +1,13 @@
 # Changes
 
+## 0.1.2 · December 30, 2026
+
+- Read [why I built Sammy](README.md#why-i-built-sammy) and follow the [recommended family setup](README.md#recommended-family-setup).
+- Show owners when Automatic memory is available and what it can save. Put **Transcribe notes while recording** beside Memory for eligible profiles and explain when OpenAI receives audio.
+- Guide operators and coding agents through both choices at handoff. The [DigitalOcean installation](docs/start/digitalocean.md) still works without OpenAI or a handheld.
+
+[Upgrade the web app and worker](docs/operations/upgrade.md) together. Existing settings and new profile defaults stay the same. There are no new migrations or required keys. Handheld firmware remains at 0.1.1. No device update is needed.
+
 ## 0.1.1 · December 30, 2026
 
 - The handheld now greets you and reports missed speech or connection trouble in your selected voice. Each of the seven voices has its own three AI-generated recordings and playback levels. Version 0.1.0 used one voice for these lines.

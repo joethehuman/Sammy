@@ -6,14 +6,26 @@ Sammy is a self-hosted AI companion for one household. Ask a question in a brows
 
 [Take the illustrated tour](docs/household/walkthrough.md) · [Set system instructions](docs/household/sammy.md) · [Set parental controls](docs/household/controls.md) · [Install the web app](docs/start/web.md) · [Deploy to DigitalOcean](docs/start/digitalocean.md)
 
+## Why I built Sammy
+
+I built Sammy for my family. I wanted my kids to be able to pick up a little shark, push a button and ask him anything.
+
+The part I love is where a question can go. “How fast can a shark swim?” could turn into “Could I beat one in a race?” and then “Can we make a game where I’m the shark?”
+
+I wanted them to be able to open a browser, play the game they’d dreamed up with Sammy and come back the next day to change the rules. Whether they were talking to the little shark or typing, it should feel like the same Sammy.
+
+As a dad, I also wanted to know what Sammy remembered about each of us and decide what he could do. I’m sharing him so you can make those choices for your family, too.
+
+*[Joe](https://github.com/joethehuman)*
+
 [![River asks Sammy why ice floats in the local demo. Open the illustrated tour.](docs/images/chat.png)](docs/household/walkthrough.md)
 
 ## Try it locally
 
-For a reproducible demo, start with [Sammy 0.1.1](CHANGELOG.md). If you already have a checkout, run the demo from its root.
+For a reproducible demo, start with [Sammy 0.1.2](CHANGELOG.md). If you already have a checkout, run the demo from its root.
 
 ```sh
-git clone --branch v0.1.1 --single-branch https://github.com/joethehuman/Sammy.git
+git clone --branch v0.1.2 --single-branch https://github.com/joethehuman/Sammy.git
 cd Sammy
 ```
 
@@ -45,9 +57,18 @@ The [DigitalOcean guide](docs/start/digitalocean.md) takes a developer or coding
 
 Open this repository in Codex or Claude Code and try this request. For deployment, use a [copy you control](docs/start/digitalocean.md#prepare-your-own-repository) so you choose when to update.
 
-> Deploy Sammy into a new project in my DigitalOcean account. Use DigitalOcean-hosted open models, enable Projects and all related functionality, and verify the installation. Follow the repository documentation. Ask me for any necessary credentials or approvals.
+> Deploy Sammy into a new project in my DigitalOcean account. Use DigitalOcean-hosted open models, enable Projects and all related functionality, and verify the installation. Follow the repository documentation. Walk me through the recommended profile settings before turning either one on. Ask for any approvals you need and tell me where to put credentials securely.
 
 Supply keys through a secret manager or a private prompt. Keep them out of chat. The owner decides which profiles can use Projects and other tools.
+
+## Recommended family setup
+
+For the experience we have at home, start with the built-in personality and give each person a profile. After you check [what leaves your server](docs/household/privacy.md), make two choices for each profile in **Household → Parental controls**.
+
+- **Choose Automatic memory** so Sammy can pick up details in conversation without anyone saying “remember this.” Background learning and review use paid DigitalOcean inference. Members can see, correct and remove saved facts in **Settings → Memory**.
+- **If you use a handheld, turn on Transcribe notes while recording** for quicker replies. OpenAI can receive audio even if you cancel the note. Leave it off to wait until you release the button. Both modes use separately billed OpenAI services.
+
+[Set up and check both options](docs/household/controls.md#recommended-profile-settings). Both are opt-in. You can use Automatic memory and Projects on DigitalOcean without a handheld or an OpenAI account.
 
 ## Install a household
 

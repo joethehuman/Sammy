@@ -51,3 +51,57 @@ test("creation shows inherited and restricted tools above the required confirmat
   assert.match(summary, /<input [^>]*required=""[^>]*name="confirmZone"[^>]*value="UTC"/);
   assert.doesNotMatch(summary, /checked=""/);
 });
+
+const connected = {
+  NODE_ENV: "test",
+  DO_INFERENCE_API_KEY: "fixture",
+  OPENAI_API_KEY: "fixture",
+  FAMILY_VOICE_ENABLED: "1",
+  SAMMY_NOTE_TRANSCRIPTION: "live",
+} as const;
+
+function renderRules(overrides: Partial<Parameters<typeof ProfileRules>[0]> = {}) {
+  return renderToStaticMarkup(
+    createElement(ProfileRules, {
+      creating: true,
+      profile: access(true),
+      household: access(true),
+      services: installation({}, {}, connected),
+      name: "River",
+      zone: "UTC",
+      memory: "manual",
+      ...overrides,
+    }),
+  );
+}
+
+test("profile recommendations appear before the disclosure and require an affirmative choice", () => {
+  const visible = renderRules().split("<details")[0];
+  assert.match(visible, /recommend Automatic/);
+  assert.match(visible, /value="manual" selected/);
+  assert.match(visible, /quicker replies/);
+  assert.match(visible, /OpenAI.*even if you cancel/);
+  assert.match(visible, /name="streamNotes"/);
+  assert.doesNotMatch(visible, /checked=""/);
+  assert.match(renderRules({ creating: false, memory: "off" }), /value="off" selected/);
+});
+
+test("profile recommendations respect service availability and both voice permissions", () => {
+  const services = installation(
+    {},
+    {},
+    { ...connected, SAMMY_AUTO_MEMORY: "off", SAMMY_NOTE_TRANSCRIPTION: "file" },
+  );
+  const paused = renderRules({ services });
+  assert.doesNotMatch(paused, /recommend Automatic|name="streamNotes"/);
+  assert.match(paused, /value="automatic" disabled/);
+  assert.match(paused, /OpenAI after release/);
+  assert.doesNotMatch(renderRules({ profile: access(false) }), /name="streamNotes"/);
+  assert.doesNotMatch(renderRules({ household: access(false) }), /name="streamNotes"/);
+
+  const saved = renderRules({ creating: false, memory: "automatic", streamNotes: true, services });
+  assert.match(saved, /value="automatic" selected/);
+  assert.match(saved, /Paused/);
+  assert.match(saved, /<input [^>]*name="streamNotes"[^>]*checked=""/);
+  assert.doesNotMatch(saved, /recommend Automatic|quicker replies/);
+});

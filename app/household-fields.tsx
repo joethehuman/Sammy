@@ -65,11 +65,14 @@ export function MemoryField({
   services: Pick<Installation, "memory" | "automatic">;
   onChange: (value: MemoryMode) => void;
 }) {
+  const help = useId();
   return (
     <label>
       Memory
       <NativeSelect
         name="memory"
+        aria-label="Memory"
+        aria-describedby={help}
         value={value}
         required
         onChange={(event) => onChange(event.target.value as MemoryMode)}
@@ -82,17 +85,21 @@ export function MemoryField({
           Automatic
         </option>
       </NativeSelect>
-      <small>
-        <strong>Off</strong> keeps saved facts for later and stops using or adding them.
-        <strong> On request</strong> uses existing facts and checks explicit changes.
-        <strong> Automatic</strong> also checks conversations for useful details to remember. History and
-        profile details stay separate. Members can inspect and delete saved facts in Settings.
+      <small id={help}>
+        {services.automatic.ready && (
+          <>
+            <strong>We recommend Automatic.</strong> Sammy can pick up details like “I play goalie” in
+            conversation. Paid models review messages for details worth saving.{" "}
+          </>
+        )}
+        <strong>On request</strong> uses saved facts and makes changes only when asked. <strong>Off</strong>{" "}
+        keeps saved facts without using or adding to them. Members can review and remove facts in Settings.
+        History and profile details are separate.
+        {!services.memory.ready
+          ? " Memory is unavailable. Check Connections."
+          : !services.automatic.ready &&
+            " Automatic learning is paused. Eligible messages on Automatic can be processed when it resumes."}
       </small>
-      {!services.memory.ready ? (
-        <small>Memory is unavailable. Check the memory and review settings in Connections.</small>
-      ) : (
-        !services.automatic.ready && <small>The operator has disabled automatic learning.</small>
-      )}
     </label>
   );
 }

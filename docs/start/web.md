@@ -83,6 +83,8 @@ The default text and review routes use DigitalOcean inference. Before adding a k
 
 For OpenAI Direct, check OpenAI billing first and provide its separate `OPENAI_API_KEY`. Restart and select the intended jobs in **Household → Models**. With only this key, select Direct for both **Sammy** and **Family content review**. Check other jobs separately. For either provider, open **Household → Connections** as the owner to confirm the saved routes and payer. Replace any unsupported choice explicitly in **Models**. You can leave unused jobs unchanged.
 
+After connecting providers, revisit **Household → Parental controls**. A profile created with memory off stays off until you change it. We recommend [Automatic memory](../household/controls.md#recommended-profile-settings) where available. If you also use a handheld, review the optional early transcription setting there. See [provider setup](../operations/providers.md) for the separate costs and permissions.
+
 Start with a fictional test profile and one harmless question. Verify the reviewed reply, a follow-up, quiet hours and history after a restart before inviting members. A green configuration check alone cannot establish model access or moderation quality. The offline rehearsal uses simulated answers and reviews. Live billing and provider behavior need operator verification.
 
 [Projects require additional configuration](../operations/projects.md). `pnpm bundles` downloads and prepares the worker toolchain. `pnpm build:projects` prepares that toolchain and also builds the web app. Run those commands only when adopting projects.

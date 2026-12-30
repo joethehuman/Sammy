@@ -20,7 +20,7 @@ Confirm these decisions with the operator. Reuse approvals they have already giv
 If you already control the repository and its `main` branch contains the reviewed commit, continue to [check your tools](#check-your-tools). Otherwise, create an **empty** GitHub repository under your account. Choose private visibility for a household copy. Leave out the initial README, license and gitignore. Use the following commands in a fresh directory, replacing `OWNER/REPOSITORY` with that empty repository.
 
 ```bash
-git clone --origin upstream --branch v0.1.1 https://github.com/joethehuman/Sammy.git
+git clone --origin upstream --branch v0.1.2 https://github.com/joethehuman/Sammy.git
 cd Sammy
 git switch -c main
 git remote add origin https://github.com/OWNER/REPOSITORY.git
@@ -28,7 +28,7 @@ git remote -v
 git rev-parse HEAD
 ```
 
-Check that `origin` points to your new empty repository and `upstream` points to the original project. Compare the full commit ID with the [published release](https://github.com/joethehuman/Sammy/releases/tag/v0.1.1). Push only the reviewed source.
+Check that `origin` points to your new empty repository and `upstream` points to the original project. Compare the full commit ID with the [published release](https://github.com/joethehuman/Sammy/releases/tag/v0.1.2). Push only the reviewed source.
 
 ```bash
 git push --set-upstream origin main
@@ -260,7 +260,7 @@ sammy_pg_initial_rules
 
 Require a successful owner receipt. Repeating setup for the same address preserves its password. If another owner exists, check the destination. Now [trust only the app](../operations/managed-postgres.md#trust-only-the-app) using `egress.txt`. Confirm there is no remaining setup IP or subnet rule and check readiness again. Remove transient database URLs when no longer needed. Keep [recovery secrets](../operations/backup.md) separately.
 
-Sign in as owner at `$BETTER_AUTH_URL/sign-in`. Confirm the time zone. Check [system instructions](../household/sammy.md), [parental controls](../household/controls.md) and [review behavior](../household/reviews.md). Create two fictional members. Keep Projects off for the second member. Before sending any message, select [Flash for the eight app-side roles](../operations/providers.md#digitalocean-open-models). Keep image generation off. Choose the helper in step 6. [Verify a reviewed exchange](../operations/providers.md#first-real-answer) using the saved choices.
+Sign in as owner at `$BETTER_AUTH_URL/sign-in`. Confirm the time zone. Check [system instructions](../household/sammy.md), [parental controls](../household/controls.md) and [review behavior](../household/reviews.md). Create two fictional members. Choose **On request** memory for the first and **Off** for the second. Keep Projects off for the second member. Before sending any message, select [Flash for the eight app-side roles](../operations/providers.md#digitalocean-open-models). Keep image generation off. Choose the helper in step 6. [Verify a reviewed exchange](../operations/providers.md#first-real-answer) using the saved choices.
 
 ## 6. Connect Projects
 
@@ -311,5 +311,7 @@ Use approved, invented inputs. Metered checks use the selected accounts. A succe
 | Projects | Perform the [workbook test](../operations/projects.md#workbook-test). Check actual cells, Pro helper, independent verifier, Flash approval, one saved result, denied access, revocation and both session cleanups. Test [preview review](../operations/projects.md#preview-review) with a one-page PDF and inspect the rendered page. |
 | Storage | Upload a disposable private marker using the scoped key. Verify authenticated bytes match, anonymous object reads and bucket listings are denied, then delete the marker and check absence. Generated project downloads live in PostgreSQL and do not prove Spaces works. |
 | Recovery | Check [backup dates and coverage](../operations/backup.md#manual-and-hosted-snapshots) against the first household records. Test restoration to an isolated destination before relying on real household data. Report which checks ran and what remains unverified. |
+
+Show the owner [the recommended profile settings](../household/controls.md#recommended-profile-settings). This setup supports **Automatic memory** with the DigitalOcean models already configured. Explain background processing and costs, then let the owner choose for each profile. If approved, [check a natural example](../household/memory.md#choose-a-mode) together. Leave handheld transcription off on this path. It requires [separate OpenAI voice setup](../operations/providers.md#voice-and-dictation) and permission to send audio before release.
 
 [Hand over the installation](../operations/digitalocean-lifecycle.md#hand-off-the-installation), remove transient files and record any remaining blockers. If the team cannot update session settings, identify that exact operation and report the incomplete project test. Do not broaden permissions or claim success based on chat alone.

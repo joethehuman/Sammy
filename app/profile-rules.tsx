@@ -126,37 +126,41 @@ export function ProfileRules({
   );
   const canStream = choices.devices && household.devices && services.streamNotes.ready;
   const access = (
-    <>
-      <ProfileAccess
-        household={household}
-        choices={choices}
-        services={services}
-        onChange={(next) => {
-          select(next);
-          // A new opt-in cannot be saved without voice. An existing opt-in
-          // can still be switched off while the connection is paused.
-          if (!next.devices && !streamNotes) setLive(false);
-        }}
-      />
-      {canStream || live ? (
-        <SwitchField
-          name="streamNotes"
-          label="Transcribe notes while recording"
-          checked={live}
-          onCheckedChange={setLive}
-          description={
-            (canStream ? "" : "Paused until handheld voice and live transcription are available. ") +
-            "OpenAI can receive audio before release, even if the note is canceled. Leave off to send only after release. Live calls are separate."
-          }
-        />
-      ) : (
-        household.devices &&
-        choices.devices && (
-          <p className="small muted">Handheld notes go to OpenAI for transcription only after release.</p>
-        )
-      )}
-    </>
+    <ProfileAccess
+      household={household}
+      choices={choices}
+      services={services}
+      onChange={(next) => {
+        select(next);
+        // A new opt-in cannot be saved without voice. An existing opt-in
+        // can still be switched off while the connection is paused.
+        if (!next.devices && !streamNotes) setLive(false);
+      }}
+    />
   );
+  const transcription =
+    canStream || live ? (
+      <SwitchField
+        name="streamNotes"
+        label="Transcribe notes while recording"
+        checked={live}
+        onCheckedChange={setLive}
+        description={
+          (canStream
+            ? "We recommend this for quicker replies to handheld notes. "
+            : "Paused. Leave on to resume when handheld voice and live transcription are available. ") +
+          "Your server receives audio as you record. OpenAI can receive it even if you cancel. Leave this off to send to OpenAI only after release. Live calls are separate."
+        }
+      />
+    ) : (
+      household.devices &&
+      choices.devices &&
+      services.devices.ready && (
+        <p className="small muted">
+          Handheld notes go to OpenAI after release. Check Connections to offer earlier transcription.
+        </p>
+      )
+    );
   const learning = <MemoryField initial={memory} value={remember} services={services} onChange={setRemember} />;
   if (creating) {
     const summary = profileAccessSummary(household, choices, services);
@@ -165,6 +169,7 @@ export function ProfileRules({
     return (
       <>
         {learning}
+        {transcription}
         <details className="guidance-disclosure">
           <summary>Quiet hours and tool access</summary>
           <div className="guidance-body">
@@ -198,6 +203,7 @@ export function ProfileRules({
     <>
       {quietHours}
       {learning}
+      {transcription}
       <h3>Access for {name}</h3>
       {access}
       <SettingsSave disabled={!changed || invalid}>Save rules for {name}</SettingsSave>

@@ -14,6 +14,10 @@ An owner opens **Household → Parental controls**, selects a person and chooses
 
 A new profile starts with **On request** if memory review is configured and **Off** otherwise. The owner confirms the choice. This installation can operate with no memory service. The [demo](../start/demo.md) keeps learning off.
 
+We recommend **Automatic** if you want Sammy to get to know someone through ordinary conversation. For a fictional example, try “I play goalie on Saturdays. Can you help me warm up?” After the background checks, look in **Settings → Memory** together. Sammy may decide there is nothing worth saving. An answer that mentions goalkeeping could come from the chat itself. Check the saved fact to know what stuck.
+
+Both learning modes use [paid model checks](../operations/providers.md#memory-and-saved-notes). With Automatic, eligible conversations can trigger checks even when nobody asks Sammy to remember something. Choose **On request** if you prefer to initiate each change.
+
 ## Check a fact together
 
 1. In a configured profile with **On request**, try “Remember that I like puzzles with pictures.” Use fictional information. The reply and background checks can cost money.

@@ -4,6 +4,7 @@ import test from "node:test";
 import type { PoolClient } from "pg";
 import { directMediaReceiptSql, directMediaStatusSql } from "./media-status-sql";
 import { recentReplies, resolveNoteReference } from "./note-reference";
+import { textHandoffSql } from "./project-status";
 
 test("saving a headed web reply keeps the exact Markdown and gives the note a readable title", async () => {
   const replyId = "755436a2-5d9f-4632-ad35-687c8fd4b9bc";
@@ -53,9 +54,14 @@ test("model history includes approved private replies only for their member and 
         const params = Object.fromEntries(
           values.map((value, index) => ["$" + (index + 1), typeof value === "boolean" ? Number(value) : value]),
         );
-        // No media in this fixture. Leave the visibility predicates intact and
-        // omit the two PostgreSQL JSON projections exercised in the PG fixtures.
-        const select = sql.replace(directMediaStatusSql, "NULL").replace(directMediaReceiptSql, "0");
+        // This SQLite fixture has no media or project receipts. Replace their
+        // PostgreSQL JSON expressions and UUID cast, retaining the visibility
+        // predicates and the comparison against the current turn.
+        const select = sql
+          .replace(directMediaStatusSql, "NULL")
+          .replace(directMediaReceiptSql, "0")
+          .replace(textHandoffSql, "FALSE")
+          .replace("$7::uuid", "$7");
         return { rows: db.prepare(select).all(params) };
       },
     } as unknown as PoolClient;
@@ -71,6 +77,7 @@ test("model history includes approved private replies only for their member and 
       ["public", "ask"],
     );
     assert.deepEqual(await recentReplies(client, "p", { ...turn, origin_turn_id: "job" }, "ask"), []);
+    assert.deepEqual(await recentReplies(client, "p", { ...turn, origin_turn_id: "public" }), []);
     assert.deepEqual(
       (await recentReplies(client, "p", { ...turn, origin_turn_id: "job" })).map((row) => row.id),
       ["public"],
