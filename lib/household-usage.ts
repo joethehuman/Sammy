@@ -1,3 +1,4 @@
+import { modelActivityKey } from "./household-models";
 import { scopedDb, setProfileScope } from "./db-scope";
 import { transaction } from "./db";
 import { savedCountSql } from "./family-content";
@@ -25,7 +26,6 @@ export type ProfileUsage = {
   saved: number;
   conversations: number;
   paired: boolean;
-  reviewedChat: boolean;
 };
 type BillingRow = {
   provider: BillingProvider;
@@ -133,16 +133,46 @@ function readProfileUsage(
     );
     const {
       rows: [counts],
-    } = await client.query<{ saved: number; conversations: number; paired: boolean; reviewedChat: boolean }>(
+    } = await client.query<{ saved: number; conversations: number; paired: boolean }>(
       `SELECT (${savedCountSql}) AS saved,
         (SELECT count(DISTINCT conversation_id)::int FROM turns WHERE profile_id=$1 AND created_at>= (($3::date-6)::timestamp AT TIME ZONE $2)) AS conversations,
-        EXISTS (SELECT 1 FROM turns WHERE profile_id=$1 AND voice_attempt_id IS NULL AND origin_turn_id IS NULL
-          AND typed_question_approved AND web_reply_approved AND NOT voice_note
-          AND status='complete' AND family_display_question=question AND family_display_answer=answer
-          AND reply_withdrawn_at IS NULL AND NOT private_google) AS "reviewedChat",
         EXISTS (SELECT 1 FROM voice_bindings WHERE profile_id=$1 AND revoked_at IS NULL AND expires_at>now()) AS paired`,
       [profile.id, zone, today],
     );
     return { ...profile, ...counts, days };
   });
+}
+
+// Only the connection diagnostics need to look for review evidence. Keep this
+// off Overview and avoid reading conversation text or rebuilding activity charts.
+export async function connectionActivity(actor: HouseholdActor, profiles: { id: string; name: string }[]) {
+  if (actor.role !== "owner") throw new Error("Household admin required");
+  const times = new Map<string, Date>();
+  let reviewed: string | undefined;
+  type Activity = { provider: "openai" | "digitalocean"; model: string; last: Date };
+  for (const profile of profiles) {
+    const db = scopedDb(profile.id, actor.userId);
+    if (!reviewed) {
+      const { rows } = await db.query<{ approved: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM turns WHERE profile_id=$1 AND voice_attempt_id IS NULL AND origin_turn_id IS NULL
+          AND typed_question_approved AND web_reply_approved AND NOT voice_note
+          AND status='complete' AND family_display_question=question AND family_display_answer=answer
+          AND reply_withdrawn_at IS NULL AND NOT private_google) AS approved`,
+        [profile.id],
+      );
+      if (rows[0].approved) reviewed = profile.name;
+    }
+    const { rows } = await db.query<Activity>(
+      `SELECT provider,model,max(occurred_at) AS last FROM profile_usage_events
+       WHERE profile_id=$1 AND kind='provider' AND provider IS NOT NULL AND model IS NOT NULL
+       AND occurred_at>now()-interval '31 days' GROUP BY provider,model`,
+      [profile.id],
+    );
+    for (const item of rows) {
+      const key = modelActivityKey(item.provider, item.model);
+      const old = times.get(key);
+      if (!old || old < item.last) times.set(key, item.last);
+    }
+  }
+  return { reviewed, times };
 }

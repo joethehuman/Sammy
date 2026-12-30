@@ -4,9 +4,9 @@ Turning off a tool stops new uses of that tool. Members can still open their own
 
 ## Choose what a profile can do
 
-1. As an owner, open **Settings → Household tools**. Enable only the tools the household needs.
+1. As an owner, open **Models & tools → Household tools**. Enable only the tools the household needs.
 2. Open **Parental controls**, select the profile and check **Rules for** that member. A profile can use a tool only when both the household and profile allow it.
-3. Check **Connections** if a tool says **Setup required**. A new chat request also needs a working assistant and any required review, storage or project services.
+3. Check **Connection details** if a tool says **Setup required**. A new chat request also needs a working assistant and any required review, storage or project services.
 
 | What the member asks Sammy to do | Permission needed |
 | --- | --- |

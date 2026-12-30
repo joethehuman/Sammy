@@ -1,20 +1,11 @@
 /**
- * Pure formatting shared by the owner preview and the assistant. Only a
+ * Pure formatting shared by the offline preview and the assistant. Only a
  * signed-in owner may persist preferences. Never interpolate member data.
  */
 export type Preferences = { shared: string; personal: string };
 export type ActivePreferences = Preferences & { shared_version: number; personal_version: number };
 export const guidanceLimit = (personal: boolean) => (personal ? 600 : 1600);
 export const reasonLimit = 140;
-
-export const styleExamples = [
-  {
-    label: "Hints first",
-    text: "Offer one hint before giving a homework or puzzle solution. Give the answer when asked.",
-  },
-  { label: "Start short", text: "Start with a short answer. Go deeper when someone asks for more." },
-  { label: "Make it concrete", text: "Use a familiar everyday example when introducing a new idea." },
-] as const;
 
 export function cleanGuidance(input: unknown, limit: number, multiline = true) {
   if (typeof input !== "string") return;

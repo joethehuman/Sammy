@@ -14,35 +14,31 @@ Sammy explains that freezing water expands, making ice less dense than liquid wa
 
 <img src="../images/ice.png" alt="On a phone, River’s question appears above Sammy’s two-sentence explanation of density." width="310">
 
-The demo always uses this answer. It simulates the model and both reviews. It still saves the exchange in a real, temporary database. Sign in as `owner@example.test` and look under **Overview → Getting started** for **Reviewed reply saved**. If the answer just arrived, wait a moment and refresh. An ordinary approved answer leaves no removed passage in [review history](reviews.md).
+The demo always uses this answer. It simulates the model and both reviews. It still saves the exchange in a real, temporary database. Sign in as `owner@example.test` and look under **Models & tools → Connection details** for **Reviewed reply saved**. If the answer just arrived, wait a moment and refresh. An ordinary approved answer leaves no removed passage in [review history](reviews.md).
 
 ## Give Sammy a teaching style
 
-As the owner, open **Sammy → Personality & instructions**. Choose **Hints first** and **Make it concrete**. Each adds editable wording to **Our instructions**. For a different starting point, choose **Download examples** and copy one [example paragraph](../../public/examples/sammy-instructions.txt).
+As the owner, open **Settings → Custom instructions**. Try a short preference of your own or copy one of the [examples](../../public/examples/sammy-instructions.txt).
 
-![The owner editor with the two examples added, a character count and separate preview and save controls](../images/editor.png)
+> When we ask for help with a puzzle, give one hint first. Use a familiar example when explaining a new idea.
 
-Expand **Preview system instructions**, choose **Chat**, then **Jump to guidance**. Look for your words beside `household`. The preview uses the same code that builds the system prompt, with a fictional question about the Moon. You can try different wording and **Update preview** without saving or contacting a provider.
+![The household editor with a short preference, a character count and Save instructions](../images/editor.png)
 
-![The highlighted household guidance in the Chat preview, with four other kinds of instructions available to inspect](../images/preview.png)
-
-Compare **Voice note**, **Live call** and **Delegated request**. Then look at **Project helper**. That helper gets a separate assignment. It does not receive the household style as direct instructions.
-
-Choose **Save instructions**. Look for **Saved v1** on a fresh run. Change a sentence and save again. Open **Version history** and select **Use v1 as draft**. Only **Save restored version** makes it active, as v3. [Read how instruction changes work](sammy.md), including older versions and changes in another tab.
+Choose **Save instructions**. Change a sentence and save again. **Use previous as draft** brings back your first version. Choose **Save instructions** to use it again or **Discard draft** to leave the second version in place. [Learn where the built-in instructions live](sammy.md#change-the-shared-source) and how Sammy uses a household’s preferences.
 
 ## Give River and Sky different rules
 
-Open **Parental controls**. Check the name on **Rules for River** before making changes. Turn on **Quiet hours**. The screenshot shows a bedtime of 8:30 PM and a wake time of 7 AM. To see the pause right away, choose a range that includes the current time on the household clock. The demo starts in UTC.
+Open **Parental controls**. Check the name on **Rules for River** before making changes. Turn on **Quiet hours**. The screenshot shows a bedtime of 8:30 PM and a wake time of 7 AM. To see the pause right away, choose a range that includes the current time on the household clock. The demo starts in UTC. To match the screenshot, change **Settings → Household time zone** to Asia/Tokyo first.
 
-![Rules for River with an overnight schedule in UTC and memory off](../images/quiet-hours.png)
+![Rules for River with an overnight schedule in Asia/Tokyo and memory off](../images/quiet-hours.png)
 
 Leave **Memory** off in the demo. Once you connect providers, you can [see the recommended settings](controls.md#recommended-profile-settings) for learning from conversation and, on a handheld, starting transcription early. Existing facts and chat history have separate [controls](memory.md).
 
-Under **Access for River**, set **Web search & browsing** to **Keep off**. Choose **Save rules for River**. Even if the household enables browsing later, River keeps this restriction.
+Open **Tool access** and set **Web search & browsing** to **Block**. Choose **Save rules**. Even if the household enables browsing later, River keeps this restriction.
 
 ![River’s web search is off for this profile. Image creation and projects follow the household and are off for everyone.](../images/access.png)
 
-In **Personal instructions**, try “Give me a moment to predict the answer before you explain.” Preview **Chat** again. The highlighted line now shows `household` and `thisProfile`. Save the personal instructions separately. A preference about teaching cannot grant browsing, move bedtime or change review.
+Expand **Custom instructions** for River, try “Give me a moment to predict the answer before you explain” and choose **Save instructions**. A preference about teaching cannot grant browsing, move bedtime or change review.
 
 1. Refresh River’s chat. During quiet hours, the earlier conversation stays readable and new messages pause.
 2. As the owner, switch to **Sky**. Look for **Follow household** on browsing and check that River’s personal instruction is absent. Browsing is still off for everyone in the demo.

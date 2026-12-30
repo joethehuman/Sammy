@@ -37,7 +37,7 @@ The [OAuth flow](../../lib/google-account.ts) requests `openid` and `email` plus
 
 ## Connect, restrict or disconnect
 
-1. The owner enables **Google Workspace** under **Household tools** and checks the selected profile’s rules. Set up a member sign-in for that profile.
+1. The owner enables **Google Workspace** under **Models & tools → Household tools** and checks the selected profile’s rules. Set up a member sign-in for that profile.
 2. From the profile, open **Settings → Google Workspace → Manage Google connections**. Choose only the services needed, then select **Continue to Google**. Use the same browser to complete the callback within ten minutes.
 3. To change access later, check the account and profile, select the services and choose **Save services**. If the existing grant covers those services, the change takes effect in Sammy immediately. If more access is needed, complete Google consent again. To switch to another Google identity, disconnect the existing account first.
 

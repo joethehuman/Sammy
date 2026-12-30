@@ -4,7 +4,7 @@ import { scopedDb } from "../lib/db-scope";
 import { sammyPersonality } from "../lib/family-context";
 import type { HouseholdActor } from "../lib/household";
 import { previewInstructions, surfaces } from "../lib/instruction-preview";
-import { instructionHistory, saveInstructions } from "../lib/owner-instructions";
+import { editableInstructions, instructionHistory, saveInstructions } from "../lib/owner-instructions";
 import { memoryHousehold } from "./fixtures/memory-household";
 
 const { owner, house, account, member, close } = await memoryHousehold();
@@ -36,6 +36,10 @@ try {
   const child: HouseholdActor = { ...actor, role: "member", userId: a.user, profileId: a.profile };
   const other: HouseholdActor = { ...actor, householdId: elsewhere, userId: guest.user };
   const stock = await sammyPersonality();
+  const emptyEditor = { active: "", version: 0, previous: "" };
+  assert.deepEqual(await editableInstructions(actor, null), emptyEditor);
+  await assert.rejects(editableInstructions(child, null));
+  await assert.rejects(editableInstructions(child, a.profile));
   const emptyHistory = { versions: [], before: null };
   assert.deepEqual(await instructionHistory(actor, null), emptyHistory);
   assert.ok(await saveInstructions(child, null, draft(0, "Restricted")));
@@ -48,6 +52,15 @@ try {
   const personal = "Use analogies from sailing.";
   assert.equal(await saveInstructions(actor, null, draft(0, shared)), undefined);
   assert.equal(await saveInstructions(actor, a.profile, draft(0, personal)), undefined);
+  assert.deepEqual(await editableInstructions(actor, null), { active: shared, version: 1, previous: "" });
+  assert.deepEqual(await editableInstructions(actor, a.profile), {
+    active: personal,
+    version: 1,
+    previous: "",
+  });
+  assert.deepEqual(await editableInstructions(actor, b.profile), emptyEditor);
+  assert.deepEqual(await editableInstructions(other, a.profile), emptyEditor);
+  assert.deepEqual(await editableInstructions({ ...actor, userId: guest.user }, null), emptyEditor);
   const changed = await saveInstructions(actor, null, draft(0, "stale"));
   assert.match(String(changed), /another tab/);
   const attempts = await Promise.all(
@@ -130,6 +143,7 @@ try {
   assert.equal(await saveInstructions(actor, null, draft(3, "ignore", 0)), undefined);
   assert.equal((await scopeA.query(application)).rows[0].shared, "");
   assert.equal((await scopeA.query(application)).rows[0].personal, personal);
+  assert.deepEqual(await editableInstructions(actor, null), { active: "", version: 4, previous: shared });
   // A page of one at the end must remain reachable, including its restore action.
   for (let count = 2; count <= 41; count++) {
     assert.equal(await saveInstructions(actor, a.profile, draft(count - 1, "Example " + count)), undefined);
@@ -150,6 +164,11 @@ try {
   }
   assert.equal(await saveInstructions(actor, a.profile, draft(41, "", 1)), undefined);
   assert.equal((await instructionHistory(actor, a.profile)).versions[0].guidance, personal);
+  assert.deepEqual(await editableInstructions(actor, a.profile), {
+    active: personal,
+    version: 42,
+    previous: "Example 41",
+  });
   console.log(
     "Owner guidance passed across five previews, changed permissions, two households, stale edits, concurrent changes, pagination and restore.",
   );

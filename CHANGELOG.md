@@ -1,5 +1,13 @@
 # Changes
 
+## Unreleased
+
+- Manage everyone from **Overview**, set individual limits in **Parental controls**, and see which profiles can use each feature in **Models & tools**.
+- Edit [custom instructions](docs/household/sammy.md) in **Settings** or for one profile. The editor can bring back the previous text as a draft. Earlier revisions stay in the database.
+- Choose how long to keep removed replies in **Settings**. Owners can still inspect [removed wording](docs/household/reviews.md) for a specific profile. Members can find **Privacy & help** in their own settings.
+
+Existing settings, permissions and pairings carry over. No new migrations, keys or handheld update are required.
+
 ## 0.1.2 · December 30, 2026
 
 - Read [why I built Sammy](README.md#why-i-built-sammy) and follow the [recommended family setup](README.md#recommended-family-setup).

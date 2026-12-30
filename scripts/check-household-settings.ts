@@ -17,7 +17,13 @@ import { applyFamilyDecision } from "../lib/family-broker";
 import { lockProfile, type HouseholdActor } from "../lib/household";
 import { changeLogin, profileSettings } from "../lib/profile-account";
 import { features, type Feature, type MemoryMode } from "../lib/household-access";
-import { changeSettings, conflictNotice, profileRules, readOwnerSettings } from "../lib/household-settings";
+import {
+  changeSettings,
+  conflictNotice,
+  profileRules,
+  readOwnerSettings,
+  readToolAudience,
+} from "../lib/household-settings";
 import { sendBrowserTurn } from "../lib/send-browser-turn";
 import { processMemory } from "../lib/memory-worker";
 import { memoryHousehold } from "./fixtures/memory-household";
@@ -62,6 +68,10 @@ try {
     for (const [key, value] of Object.entries(fields)) data.set(key, value);
     return data;
   }
+  const toggles = (allowed: Feature[], prefix = "") =>
+    Object.fromEntries(features.map((id) => [prefix + id, allowed.includes(id) ? "on" : "off"]));
+  const toolForm = async (allowed: Feature[]) =>
+    form({ ...toggles(allowed), audience: (await readToolAudience(actor)).version });
   const details = await form({
     displayName: "Our test household",
     contact: "Ask the operator",
@@ -69,21 +79,26 @@ try {
     timeZone: "Asia/Kathmandu",
   });
   assert.equal(await readOwnerSettings(child), undefined);
-  assert.ok(await changeSettings(child, "details", details));
+  assert.ok(await changeSettings(child, "help", details));
   const invalid = await form({
     displayName: "",
     contact: "",
     privacyUrl: "javascript:void(0)",
     timeZone: "UTC",
   });
-  assert.ok(await changeSettings(actor, "details", invalid));
-  invalid.set("privacyUrl", "");
-  invalid.set("timeZone", "Mars/Crescent");
-  assert.ok(await changeSettings(actor, "details", invalid));
-  assert.equal(await changeSettings(actor, "details", details), undefined);
+  assert.ok(await changeSettings(actor, "help", invalid));
+  assert.ok(await changeSettings(actor, "timeZone", await form({ timeZone: "Mars/Crescent" })));
+  assert.ok(await changeSettings(child, "timeZone", details));
+  await assert.rejects(readToolAudience(child));
+  assert.equal(await changeSettings(actor, "help", details), undefined);
+  assert.equal((await preferences()).time_zone, "UTC");
+  assert.equal(await changeSettings(actor, "timeZone", await form({ timeZone: "Asia/Kathmandu" })), undefined);
+  assert.equal((await preferences()).display_name, "Our test household");
+  assert.equal((await preferences()).support_contact, "Ask the operator");
+  assert.equal((await preferences()).privacy_url, "https://sammy.example.test/privacy");
   assert.equal((await preferences()).time_zone, "Asia/Kathmandu");
-  assert.equal(await changeSettings(actor, "details", details), conflictNotice);
-  assert.ok(await changeSettings(actor, "tools", await form({ google: "on" })), "operator setup is required");
+  assert.equal(await changeSettings(actor, "help", details), conflictNotice);
+  assert.ok(await changeSettings(actor, "tools", await toolForm(["google"])), "operator setup is required");
   assert.ok(await changeSettings(actor, "models", await form({ sammy: "direct:gpt-6.2-sol" })));
   const modelForm = await form({ sammy: "openai-gpt-6.2-sol" });
   assert.equal(await changeSettings(actor, "models", modelForm), undefined, "unconfigured project is optional");
@@ -199,15 +214,16 @@ try {
     SAMMY_MANAGED_MODEL_CONFIGS: JSON.stringify({ project: { "deepseek-v4-pro-0813": randomUUID() } }),
   });
   const all = features.filter((id) => id !== "google");
-  const tools = async (allowed: Feature[]) =>
-    changeSettings(actor, "tools", await form(Object.fromEntries(allowed.map((id) => [id, "on"]))));
+  const tools = async (allowed: Feature[]) => changeSettings(actor, "tools", await toolForm(allowed));
   async function ruleForm(allowed: Feature[], memory: MemoryMode) {
     const current = (await profileRules(actor, sky.profile))!;
     return form({
       profile: sky.profile,
       rulesRevision: String(current.rules_revision),
       memory,
-      ...Object.fromEntries(allowed.map((id) => ["permit_" + id, "on"])),
+      ...toggles(allowed, "permit_"),
+      quiet: "off",
+      streamNotes: "off",
     });
   }
   const current = async (id: string) => (await owner.query("SELECT * FROM profiles WHERE id=$1", [id])).rows[0];
@@ -257,14 +273,15 @@ try {
   assert.equal(await approvePairing(actor.userId, sky.profile, pending.code), "pair-approved");
   // A login and its access policy must be visible together, including the
   // first request made before leaving the profile creation screen.
+  const beforeNewMember = await toolForm([]);
   const addProfile = await form({
     name: "Rowan",
     username,
     password: randomUUID(),
     ageBand: "8–12",
     requestId: randomUUID(),
-    permit_weather: "on",
-    permit_google: "off",
+    ...toggles(["weather"], "permit_"),
+    streamNotes: "off",
     quiet: "on",
     start: "21:05",
     end: "07:05",
@@ -279,6 +296,7 @@ try {
   ]);
   assert.deepEqual(second, first);
   assert.ok("id" in first && first.id);
+  assert.equal(await changeSettings(actor, "tools", beforeNewMember), conflictNotice);
   const created = await current(first.id);
   assert.equal(created.age_band, "8–12");
   assert.equal(created.birthday, null);
@@ -316,10 +334,23 @@ try {
       .rowCount,
     0,
   );
+  const partial = await toolForm(all);
+  partial.delete("devices");
+  assert.match((await changeSettings(actor, "tools", partial)) ?? "", /every tool/);
+  partial.set("devices", "off");
+  partial.append("google", "off");
+  assert.match((await changeSettings(actor, "tools", partial)) ?? "", /every tool/);
+  const incomplete = await ruleForm(all, "manual");
+  incomplete.delete("permit_devices");
+  assert.match((await changeSettings(actor, "rules", incomplete)) ?? "", /each tool/);
+  assert.equal((await current(sky.profile)).allow_devices, true);
+  assert.equal(await transaction((client) => setDeviceScope(client, sky.hash)), sky.profile);
+  const beforeBlock = await toolForm([]);
   const stale = await ruleForm(all, "manual");
   const valid = await ruleForm([], "off");
   assert.ok(await changeSettings(child, "rules", valid));
   assert.equal(await changeSettings(actor, "rules", valid), undefined);
+  assert.equal(await changeSettings(actor, "tools", beforeBlock), conflictNotice);
   assert.equal((await claimDevicePairing(pending.id, pending.pollToken)).status, 404);
   assert.equal(await changeSettings(actor, "rules", stale), conflictNotice);
   assert.equal(await transaction((client) => setDeviceScope(client, sky.hash)), null);
@@ -402,9 +433,8 @@ try {
     1,
   );
   const oldClock = await ruleForm(all, "manual");
-  details.set("timeZone", "Europe/London");
-  details.set("settingsRevision", String((await preferences()).settings_revision));
-  assert.equal(await changeSettings(actor, "details", details), undefined);
+  assert.equal(await changeSettings(actor, "timeZone", await form({ timeZone: "Europe/London" })), undefined);
+  assert.equal((await preferences()).support_contact, "Ask the operator");
   assert.equal(await changeSettings(actor, "rules", oldClock), conflictNotice);
   const overnight = await ruleForm(all, "manual");
   overnight.set("quiet", "on");

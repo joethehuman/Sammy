@@ -25,24 +25,21 @@ const periods = choices(["AM", "PM"]);
 function QuietTime({
   name,
   value,
-  disabled,
   onChange,
 }: {
   name: "start" | "end";
   value: string;
-  disabled: boolean;
   onChange: (time: string) => void;
 }) {
   const clock = splitClock(value);
   const label = name === "start" ? "Start" : "End";
   return (
-    <fieldset disabled={disabled}>
+    <fieldset>
       <legend>{label}s</legend>
       <div className="quiet-clock">
         <ChoiceSelect
           label={label + " hour"}
           options={hours}
-          disabled={disabled}
           value={clock.hour}
           onChange={(hour) => onChange(joinClock({ ...clock, hour }))}
         />
@@ -50,14 +47,12 @@ function QuietTime({
         <ChoiceSelect
           label={label + " minute"}
           options={minutes}
-          disabled={disabled}
           value={clock.minute}
           onChange={(minute) => onChange(joinClock({ ...clock, minute }))}
         />
         <ChoiceSelect
           label={label + " AM or PM"}
           options={periods}
-          disabled={disabled}
           value={clock.period}
           onChange={(period) => onChange(joinClock({ ...clock, period }))}
         />
@@ -76,6 +71,7 @@ export function ProfileRules({
   services,
   household,
   profile,
+  profileId,
   streamNotes = false,
   creating = false,
 }: {
@@ -87,6 +83,7 @@ export function ProfileRules({
   services: Installation;
   household: Access;
   profile: Access;
+  profileId?: string;
   streamNotes?: boolean;
   creating?: boolean;
 }) {
@@ -108,15 +105,22 @@ export function ProfileRules({
     <>
       <SwitchField
         name="quiet"
+        submitOff
         label="Quiet hours"
         checked={enabled}
         onCheckedChange={setEnabled}
-        description={`Pause new chat, calls and dictation. Times use ${zone}. An overnight window ends the following day. Existing messages and saved items stay readable. Accepted work may finish. Sammy won’t set alarms or timers due during quiet hours. Schedule changes can silence existing alerts. Local games can still run.`}
+        description={
+          enabled
+            ? `Pauses new chat, calls, dictation and alerts in ${zone}. Overnight schedules end the next day.`
+            : "Pause new chat, calls, dictation and alerts on a schedule."
+        }
       />
-      <div className="quiet-times">
-        <QuietTime name="start" disabled={!enabled} value={from} onChange={setFrom} />
-        <QuietTime name="end" disabled={!enabled} value={to} onChange={setTo} />
-      </div>
+      {enabled && (
+        <div className="quiet-times">
+          <QuietTime name="start" value={from} onChange={setFrom} />
+          <QuietTime name="end" value={to} onChange={setTo} />
+        </div>
+      )}
       {invalid && (
         <p role="alert" className="field-error">
           Choose different start and end times for quiet hours.
@@ -128,6 +132,8 @@ export function ProfileRules({
   const access = (
     <ProfileAccess
       household={household}
+      profileId={profileId}
+      initial={profile}
       choices={choices}
       services={services}
       onChange={(next) => {
@@ -139,27 +145,29 @@ export function ProfileRules({
     />
   );
   const transcription =
-    canStream || live ? (
+    canStream || streamNotes ? (
       <SwitchField
         name="streamNotes"
+        submitOff
         label="Transcribe notes while recording"
         checked={live}
         onCheckedChange={setLive}
         description={
           (canStream
-            ? "We recommend this for quicker replies to handheld notes. "
-            : "Paused. Leave on to resume when handheld voice and live transcription are available. ") +
-          "Your server receives audio as you record. OpenAI can receive it even if you cancel. Leave this off to send to OpenAI only after release. Live calls are separate."
+            ? "For quicker replies. "
+            : "Paused. Resumes when voice and live transcription are available. ") +
+          "Your server gets audio as you record. OpenAI can hear it even if you cancel. Leave off to send only after release."
         }
       />
     ) : (
-      household.devices &&
-      choices.devices &&
-      services.devices.ready && (
-        <p className="small muted">
-          Handheld notes go to OpenAI after release. Check Connections to offer earlier transcription.
-        </p>
-      )
+      <>
+        <input type="hidden" name="streamNotes" value="off" />
+        {household.devices && choices.devices && services.devices.ready && (
+          <p className="small muted">
+            Handheld notes go to OpenAI after release. Early transcription needs setup.
+          </p>
+        )}
+      </>
     );
   const learning = <MemoryField initial={memory} value={remember} services={services} onChange={setRemember} />;
   if (creating) {
@@ -204,9 +212,16 @@ export function ProfileRules({
       {quietHours}
       {learning}
       {transcription}
-      <h3>Access for {name}</h3>
-      {access}
-      <SettingsSave disabled={!changed || invalid}>Save rules for {name}</SettingsSave>
+      <details id="access" className="guidance-disclosure" aria-label={"Tool access for " + name}>
+        <summary>
+          Tool access{" "}
+          <small>
+            {profileAccessSummary(household, choices, services).available.length} of {features.length} allowed
+          </small>
+        </summary>
+        <div className="guidance-body">{access}</div>
+      </details>
+      <SettingsSave disabled={!changed || invalid}>Save rules</SettingsSave>
     </>
   );
 }

@@ -1,53 +1,46 @@
 # Set Sammy’s instructions
 
-You can change how Sammy explains, jokes and teaches without editing code. An owner sets guidance for everyone and can add a smaller preference for one profile. Start with one behavior you can recognize in the next reply. [See the editor and preview](walkthrough.md#give-sammy-a-teaching-style) in the demo.
-
-The [instruction examples](../../public/examples/sammy-instructions.txt) include a tutor, a science partner, a storyteller, a maker, a language partner and a concise speaking style. In either editor, **Download examples** saves the same plain text file. Copy just the paragraph you want into your draft. You can also combine it with one of the three quick examples.
+An owner can change how Sammy explains, jokes and teaches. Use **Household → Settings → Custom instructions** for everyone. Use **Parental controls → Custom instructions** for one person. Members choose an avatar and voice in their own settings. Only owners edit instructions.
 
 ## Try a house rule
 
-1. Sign in as an owner. In the household open **Sammy → Personality & instructions**. The page shows the saved version or the default.
-2. Choose **Hints first**, **Start short** or **Make it concrete** to append an example. You can edit the text. For a first experiment, try the following in **Our instructions**.
+Write one preference you can recognize in a reply. For example, try this in the household box.
 
-   > When we ask about a science idea, start with something we can see at home. Give us time to make a prediction before explaining the result.
+> When we ask about a science idea, start with something we can see at home. Give us time to make a prediction before explaining the result.
 
-3. Expand **Preview system instructions**. Select **Chat**. If the draft changed, choose **Update preview**. Choose **Jump to guidance** to find your words in the full system instructions. The highlighted line labels household text as `household` and personal text as `thisProfile`. Check the example tools too.
-4. Compare **Voice note**, **Live call**, **Delegated request** and **Project helper**. A disabled path can still be inspected. Close the preview if the text is longer than you want to read.
-5. Add an optional **What changed?** note for other owners. Choose **Save instructions** and look for the new version number. **Discard draft** leaves the saved version alone.
+Choose **Save instructions**. The household limit is 1,600 characters. You can copy a paragraph from the [instruction examples](../../public/examples/sammy-instructions.txt). The [offline tour](walkthrough.md#give-sammy-a-teaching-style) lets you practice saving and undoing edits. The demo reply is scripted.
 
-The household limit is 1,600 characters. The optional note is a single line of up to 140 characters. Anyone in the household may hear the effect of a house rule. Keep passwords, API keys, private facts and personal details about other people out of these fields.
+The answering service receives the instructions. Anyone affected by a rule may hear it reflected in an answer. Keep passwords, API keys and private facts out.
 
 ## Change one profile
 
-Go to **Parental controls**, choose a person and open **Personal instructions**. Enter up to 600 characters, for example “Use diagrams made from words when I ask about geometry.” Preview and save here too. The profile preference is more specific than a shared style. The person can still ask for a different level of explanation. Asking for a beginner answer does not establish their age.
+In **Parental controls**, select the person and expand **Custom instructions**. Add up to 600 characters and save separately from the rules. For example, “Use diagrams made from words when I ask about geometry.”
 
-If you want to set a name, pronouns or age information, use the profile editor. If you want to change a permission or bedtime, use [parental controls](controls.md). Guidance cannot grant an action, bypass a review, connect a service or require approval for a tool that otherwise runs immediately.
-
-## Understand the preview
-
-The app calls the same instruction builders used during real turns. The preview uses a fictional River, an example Moon question, empty history and no connected Google account. Household previews start with the household limits. A profile preview uses its effective permissions. Your draft goes to your own web server to build the preview. It makes no provider request and does not store the draft.
-
-| Surface | What to look for |
-| --- | --- |
-| Chat | Shared personality, your guidance, decision rules and example tool contract |
-| Voice note | Guidance for the answer to a submitted recording, including voice and supported device actions |
-| Live call | Instructions supplied when a call starts. Reconnect to pick up new wording |
-| Delegated request | Sammy’s separate decision about an action discussed during a call |
-| Project helper | The helper’s own assignment and operating rules. It does not receive your personality text as direct instructions |
-
-A real request also carries relevant conversation, allowed facts, device capabilities, selected files or tool results. A helper may receive a brief that reflects what you asked Sammy to do. The family reviewer and project verifier have independent rules. The local demo uses a fixed answer, so changing guidance there changes the instruction preview only.
+Personal instructions add to the household text. The member can still ask for a different level of explanation. Use the profile editor for names, pronouns and age information. Use [parental controls](controls.md) for permissions and bedtime. Instructions cannot grant access, connect services, approve actions or override [review](reviews.md).
 
 ## Undo a change
 
-Open **Version history** and choose **Use v… as draft**. Inspect it and choose **Save restored version**. To remove the extra text entirely, choose **Restore defaults** for the household or **Clear extra guidance** for a profile, then save. Every change adds a revision. Earlier text and the owner’s note remain in the owner-only history. A household reset leaves personal guidance intact.
+Choose **Use previous as draft** to load the preceding text. Check it, then choose **Save instructions** to make it active. To remove custom instructions, empty the box and save. Clearing the household box leaves personal instructions intact. Each save appends an owner-only revision. Older versions and existing change notes remain in the database.
 
-If another tab saves first, the editor shows the newer text alongside your draft and holds the save. **Keep my draft** lets you edit against the latest version. It takes another save to make your wording active. **Discard draft** loads the saved version. Drafts stay in this editor only. Save or copy them before changing profiles, reloading or leaving the page.
+If another tab saves first, compare your draft with the newer text. **Keep my draft** lets you continue editing. **Discard draft** loads the current saved text. Save or copy drafts before leaving the page or switching profiles.
 
-New messages and notes take the latest guidance when the decision starts. Work that already has a saved prompt can resume with that version. Revoked permissions still apply.
+New messages and voice notes use the saved instructions when the decision starts. Reconnect a live call to hear changes. Work already underway can keep its original instructions. Permission changes still apply.
 
 ## Change the shared source
 
-For a change to every fresh installation, begin in [the stock personality](../../agent/household/personality.txt). The [decision instructions](../../agent/household/decision-instructions.txt) cover how actions work. Review the [preference formatter](../../lib/instruction-preferences.ts) and [preview builder](../../lib/instruction-preview.ts). Restart the application after changing the stock files. Check both edited and unedited profiles.
+The text boxes supply preferences to Sammy’s built-in instructions. To change the built-in behavior for an installation, edit the source, rebuild and restart the affected services.
+
+| To change | Start here |
+| --- | --- |
+| Sammy’s character and voice | [personality.txt](../../agent/household/personality.txt) |
+| How Sammy chooses actions | [decision-instructions.txt](../../agent/household/decision-instructions.txt) |
+| How the app adds preferences | [family-context.ts](../../lib/family-context.ts) combines the built-in text with [instruction-preferences.ts](../../lib/instruction-preferences.ts). The latter adds `household` and `thisProfile` when present. |
+| Chat, voice notes and delegated decisions | [managed-primary-context.ts](../../lib/managed-primary-context.ts) builds the request with available tools and relevant context. |
+| Live calls | [live-startup.ts](../../lib/handheld/live-startup.ts) prepares call instructions. |
+| Project helpers | [managed-project.ts](../../lib/managed-project.ts) supplies a separate assignment and operating rules. A brief can reflect the member’s request. The helper does not receive the household preferences as direct instructions. |
+| Independent content checks | [family-review-instructions.ts](../../lib/family-review-instructions.ts) defines review criteria separately. |
+
+The [offline instruction builder](../../lib/instruction-preview.ts) and [fictional test cases](../../scripts/check-instructions.ts) cover these paths without sending a provider request. Check profiles with and without preferences.
 
 ```sh
 pnpm run check:offline prompts household
@@ -55,4 +48,4 @@ pnpm run check:database --household
 pnpm run eval:character plan --profiles
 ```
 
-Use the [fictional comparison guide](../../scripts/character/README.md) for matched examples. Review the actual behavior separately before claiming a model follows new wording.
+Use the [fictional comparison guide](../../scripts/character/README.md) to review the effect of new wording separately.

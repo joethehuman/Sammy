@@ -5,12 +5,14 @@ export function SwitchField({
   label,
   description,
   disabled,
+  submitOff,
   ...control
 }: {
   name: string;
   label: string;
   description?: string;
   disabled?: boolean;
+  submitOff?: boolean;
 } & ({ defaultChecked: boolean } | { checked: boolean; onCheckedChange: (checked: boolean) => void })) {
   const id = useId();
   return (
@@ -19,6 +21,7 @@ export function SwitchField({
         <label htmlFor={id}>{label}</label>
         {description && <small id={id + "-help"}>{description}</small>}
       </div>
+      {submitOff && "checked" in control && !control.checked && <input type="hidden" name={name} value="off" />}
       <input
         id={id}
         type="checkbox"

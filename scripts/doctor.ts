@@ -28,7 +28,7 @@ async function doctor() {
   console.log("Sammy · local configuration");
   console.log("This checks configuration only. No model, storage or billing requests are sent.");
   console.log(
-    "All model and service checks use defaults. Sign in as owner and open Household → Connections for saved routes.",
+    "All model and service checks use defaults. Sign in as owner and open Household → Models & tools for saved routes.",
   );
   console.log(
     requireDefaultChat

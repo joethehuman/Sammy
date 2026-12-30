@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ellipsis, Settings2, ShieldQuestionMark } from "lucide-react";
+import { Ellipsis, Settings2 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import {
   DropdownMenu,
@@ -61,11 +61,6 @@ export function AccountMenu({ profile, compact = false }: { profile: ProfileMenu
         <DropdownMenuItem asChild>
           <Link href={householdUrl(profile, "settings")}>
             <Settings2 /> Settings
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/account/about/privacy">
-            <ShieldQuestionMark /> Privacy &amp; help
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

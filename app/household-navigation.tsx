@@ -1,8 +1,8 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useRef, type FocusEvent, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, type FocusEvent, type ReactNode } from "react";
 import {
   Archive,
   ArrowLeft,
@@ -20,7 +20,6 @@ import {
   Radio,
   Settings2,
   Shield,
-  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "../components/ui/button";
@@ -43,21 +42,17 @@ import "./settings.css";
 
 const pages = [
   { id: "overview", label: "Overview", icon: ChartNoAxesCombined },
-  { id: "sammy", label: "Sammy", icon: Sparkles },
   { id: "controls", label: "Parental controls", icon: Shield },
-  { id: "models", label: "Models", icon: Cpu },
-  { id: "connections", label: "Connections", icon: Cable },
+  { id: "models", label: "Models & tools", icon: Cpu },
   { id: "settings", label: "Settings", icon: Settings2 },
 ] as const;
 
 // Old bookmarks and direct links such as Settings → Billing still land on a heading.
 const landmarks: Record<HouseholdSection, string[]> = {
-  overview: ["setup", "profiles", "spend", "activity"],
-  sammy: ["personality"],
-  controls: ["rules", "guidance", "reply-review"],
-  connections: ["routes", "services"],
-  settings: ["time-zone", "tools", "billing", "security"],
-  models: modelGroups.map((group) => group.id),
+  overview: ["profiles", "spend", "activity"],
+  controls: ["rules", "access", "guidance", "reply-review"],
+  settings: ["personality", "retention", "time-zone", "help", "billing", "security"],
+  models: ["routes", ...modelGroups.map((group) => group.id), "tools", "services"],
 };
 
 type Entry = { id: string; label: string; icon: LucideIcon; href?: string; current?: "page" | "location" };
@@ -67,6 +62,12 @@ type Profile = Person & { profile_slug: string | null };
 export function HouseholdNavigation() {
   const pathname = usePathname();
   const search = useSearchParams();
+  const router = useRouter();
+  // Fragments never reach the server. Keep existing bookmarks to moved tools working.
+  useEffect(() => {
+    if (pathname === householdAdminUrl("settings") && location.hash === "#tools")
+      router.replace(householdAdminUrl("models") + "#tools");
+  }, [pathname, router]);
   const review = pathname === replyReviewPath;
   const page = pages.find(
     ({ id }) =>

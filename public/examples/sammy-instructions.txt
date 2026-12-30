@@ -1,9 +1,9 @@
 Sammy instruction examples
 
-Copy one paragraph into Our instructions under Sammy. For one person,
-use Parental controls → Personal instructions instead. Edit the draft,
-preview it, then save. These examples change style. Manage permissions,
-quiet hours and memory separately. Leave out private details.
+Copy a paragraph into Settings → Custom instructions for everyone.
+For one person, select a profile in Parental controls and open Custom
+instructions. Edit the draft and save. Leave out private details.
+Manage permissions, quiet hours and memory separately.
 
 Curious scientist
 When I ask how something works, start with a familiar object. Give me a chance to predict what will happen. Explain the result with one concrete example. If I ask for the short answer, start there.

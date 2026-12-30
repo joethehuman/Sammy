@@ -11,7 +11,7 @@ export function ReplyRetention({ current }: { current: number }) {
   return (
     <>
       <label>
-        Review history for all profiles
+        Keep original wording for all profiles
         <NativeSelect name="reviewDays" value={days} onChange={(event) => setDays(Number(event.target.value))}>
           {reviewWindows.map((value) => (
             <option key={value} value={value}>
@@ -20,9 +20,9 @@ export function ReplyRetention({ current }: { current: number }) {
           ))}
         </NativeSelect>
         <small>
-          Off stops saving removed wording for owners. Safety checks, withdrawals and ordinary conversation
-          history still work. Longer settings apply only to new records. Sammy’s backup tool leaves review
-          records out. Other snapshots may retain copies.
+          Only owners can see saved questions and original replies. Safety checks continue when history is off.
+          {days > current && " Longer periods apply to new records only."}
+          {shorter && " Backups may retain copies."}
         </small>
       </label>
       {shorter && (
@@ -43,9 +43,7 @@ export function ReplyRetention({ current }: { current: number }) {
           </span>
         </label>
       )}
-      <SettingsSave disabled={days === current}>
-        {shorter ? "Delete and save" : "Save review history"}
-      </SettingsSave>
+      <SettingsSave disabled={days === current}>{shorter ? "Delete and save" : "Save retention"}</SettingsSave>
     </>
   );
 }

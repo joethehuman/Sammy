@@ -4436,11 +4436,31 @@ time,
   gap: 12px;
 }
 .operator-contact {
+  margin-top: 24px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
   overflow-wrap: anywhere;
   scroll-margin-top: calc(var(--demo-height, 0px) + 16px);
 }
 .about-copy section {
   margin-top: 16px;
+}
+.about-copy details {
+  border-top: 1px solid var(--line);
+}
+.about-copy summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-top: 14px;
+  min-height: 44px;
+}
+.about-copy summary::marker {
+  color: var(--sea);
+}
+.about-copy details p {
+  margin-block: 10px;
 }
 .about-copy p {
   max-width: 66ch;

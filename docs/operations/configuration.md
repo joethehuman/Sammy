@@ -4,7 +4,7 @@
 
 Start with the [web guide](../start/web.md). Run `pnpm run doctor` to check the runtime and Node.js. Add `--database` to check the restricted role, schema and enrollment. Both commands report provider and service settings using the **default models**. Missing provider keys affect the exit status only if you add `--require-default-chat`, which requires the default Sammy and family review credentials.
 
-Sign in as the owner and open **Household → Connections** to check your saved choices. The doctor never reads them. A saved model that is no longer supported stops that job until you choose a replacement in **Models**. Neither check sends a test request or proves eligibility or available credit.
+Sign in as the owner and open **Household → Models & tools** to check your saved choices. The doctor never reads them. A saved model that is no longer supported stops that job until you choose a replacement under **Models**. Neither check sends a test request or proves eligibility or available credit.
 
 Use deployment secrets for sensitive values. Keep them out of builds, issue reports, browser bundles, source control and logs. Avoid `NEXT_PUBLIC_` for every setting here. A process environment overrides `.env.local`. Restart affected services after changes. Restore the same encryption keys when moving an installation.
 

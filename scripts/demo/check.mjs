@@ -60,12 +60,20 @@ export async function checkDemo({ url, credentials, reviews, dir, restart }) {
     assert.equal((await request(controls, member)).status, 307);
     assert.equal((await request(reviewLog, owner)).status, 200);
     assert.equal((await request(reviewLog, member)).status, 404);
+    for (const [old, replacement] of [
+      ["sammy", "settings#personality"],
+      ["connections", "models#services"],
+    ]) {
+      for (const path of ["/account/household/" + old, "/?section=" + old]) {
+        const response = await request(path, owner);
+        assert.equal(response.status, 307);
+        assert.ok(response.headers.get("location")?.endsWith("/account/household/" + replacement));
+      }
+    }
     const ownerPages = {
-      "": "Getting started",
-      "/sammy": "Our instructions",
-      "/models": "Household models",
-      "/settings": "Household details",
-      "/connections": "Who answers and reviews",
+      "": "Household overview",
+      "/models": "Household tools",
+      "/settings": "Custom instructions",
     };
     for (const [section, title] of Object.entries(ownerPages)) {
       const path = "/account/household" + section;
@@ -73,8 +81,10 @@ export async function checkDemo({ url, credentials, reviews, dir, restart }) {
       assert.equal(page.status, 200, section);
       const content = await page.text();
       assert.ok(content.includes(title), "Missing " + title);
-      if (!section) {
-        assert.ok(content.includes("Why does ice float?"), "Guide must suggest the scripted question");
+      assert.ok(!content.includes("Getting started"));
+      assert.ok(!content.includes("Preview system instructions"));
+      if (section === "/models") {
+        assert.ok(content.includes("Connection details"));
         assert.ok(!content.includes("Reviewed reply saved"), "New demo should have no recorded review");
       }
       assert.ok(!content.includes("local-demo-only"), "Unexpected credential in owner page");
@@ -135,10 +145,10 @@ export async function checkDemo({ url, credentials, reviews, dir, restart }) {
         web_reply_approved: true,
       },
     ]);
-    const overview = await request("/account/household", owner);
+    const models = await request("/account/household/models", owner);
     assert.ok(
-      (await overview.text()).includes("Reviewed reply saved"),
-      "Setup guide should recognize the first reviewed answer",
+      (await models.text()).includes("Reviewed reply saved"),
+      "Connection details should recognize the first reviewed answer",
     );
     console.log("Verified cross-profile denial, simulated reply and both persisted reviewed messages.");
 

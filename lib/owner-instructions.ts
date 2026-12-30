@@ -31,6 +31,20 @@ function correctScope(actor: HouseholdActor, profile: string | null) {
 
 const historyWhere = "household_id=$1 AND profile_id IS NOT DISTINCT FROM $2::uuid";
 
+/** Send the editor only the active instructions and one undo option. */
+export async function editableInstructions(actor: HouseholdActor, profile: string | null) {
+  if (!correctScope(actor, profile)) throw new Error("Household admin required");
+  const { rows } = await scopedDb("", actor.userId).query<Pick<InstructionRevision, "revision" | "guidance">>(
+    `SELECT revision,guidance FROM public.instruction_revisions WHERE ${historyWhere} ORDER BY revision DESC LIMIT 2`,
+    [actor.householdId, profile],
+  );
+  return {
+    active: rows[0]?.guidance ?? "",
+    version: rows[0]?.revision ?? 0,
+    previous: rows[1]?.guidance ?? "",
+  };
+}
+
 /** Author names, explanations and past instructions stay in the owner area. */
 export async function instructionHistory(
   actor: HouseholdActor,

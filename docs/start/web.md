@@ -73,7 +73,7 @@ pnpm start
 
 In a second terminal, run `curl -fsS http://127.0.0.1:3000/api/ready`. Expect HTTP 200. Readiness checks the restricted database connection. The doctor reports which optional services have their prerequisites. Neither result verifies a live provider key.
 
-Open [local sign-in](http://127.0.0.1:3000/sign-in). Enter the household owner's email and **app password**, review the household time zone and controls, and create a profile with its own username and password. The initial time zone is UTC. Optional household tools begin disabled. Confirm [Memory](../household/memory.md) for the profile. It starts at **On request** when configured and **Off** otherwise. Sign in as that member in a separate browser profile to check access.
+Open [local sign-in](http://127.0.0.1:3000/sign-in). Enter the household owner's email and **app password**, confirm the time zone in **Settings**, check **Models & tools** and use **Overview → Add profile** to create a separate member sign-in. The initial time zone is UTC. Optional household tools begin disabled. Confirm [Memory](../household/memory.md) for the profile. It starts at **On request** when configured and **Off** otherwise. Sign in as that member in a separate browser profile to check access.
 
 For development, stop the production process and use `pnpm dev`. Web and worker scripts load `.env.local` before application imports. The web process handles browser turns. Leave background work in the web process on a small installation. Only set `SAMMY_WEB_WORKERS=off` when a separate `pnpm worker` runs the same release with the same restricted role and required service settings.
 
@@ -81,7 +81,7 @@ For development, stop the production process and use `pnpm dev`. Web and worker 
 
 The default text and review routes use DigitalOcean inference. Before adding a key, check the selected models in the owner settings, your provider's current pricing and account limits. Each message can cause multiple billable requests, including separate review calls. Use a dedicated key available to the selected models. For the defaults, add `DO_INFERENCE_API_KEY` to the runtime environment, restart and run `pnpm run doctor --require-default-chat`.
 
-For OpenAI Direct, check OpenAI billing first and provide its separate `OPENAI_API_KEY`. Restart and select the intended jobs in **Household → Models**. With only this key, select Direct for both **Sammy** and **Family content review**. Check other jobs separately. For either provider, open **Household → Connections** as the owner to confirm the saved routes and payer. Replace any unsupported choice explicitly in **Models**. You can leave unused jobs unchanged.
+For OpenAI Direct, check OpenAI billing first and provide its separate `OPENAI_API_KEY`. Restart and select the intended jobs in **Models & tools → Models**. With only this key, select Direct for both **Sammy** and **Family content review**. Check other jobs separately. For either provider, open **Models & tools** as the owner to confirm the saved routes and payer. Replace any unsupported choice explicitly in **Models**. You can leave unused jobs unchanged.
 
 After connecting providers, revisit **Household → Parental controls**. A profile created with memory off stays off until you change it. We recommend [Automatic memory](../household/controls.md#recommended-profile-settings) where available. If you also use a handheld, review the optional early transcription setting there. See [provider setup](../operations/providers.md) for the separate costs and permissions.
 

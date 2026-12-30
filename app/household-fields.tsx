@@ -6,7 +6,14 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { NativeSelect } from "../components/ui/native-select";
 import { SwitchField } from "../components/ui/switch-field";
-import { accessState, controls, features, type Access, type MemoryMode } from "../lib/household-access";
+import {
+  accessState,
+  controls,
+  features,
+  type Access,
+  type Feature,
+  type MemoryMode,
+} from "../lib/household-access";
 import { householdAdminUrl } from "../lib/household-admin-url";
 import type { Installation } from "../lib/installation";
 import { SettingsSave } from "./settings-form";
@@ -25,7 +32,7 @@ export function TimeZoneField({ initial, zones }: { initial: string; zones: stri
   return (
     <>
       <label>
-        Household time zone
+        Time zone
         <Input
           list={list}
           name="timeZone"
@@ -40,13 +47,11 @@ export function TimeZoneField({ initial, zones }: { initial: string; zones: stri
             <option key={id} value={id} />
           ))}
         </datalist>
-        <small>
-          Type a city such as London to search. Quiet hours, birthdays and activity dates follow this clock.
-        </small>
+        <small>Sets quiet hours, birthdays and activity dates.</small>
       </label>
       <div className="guidance-buttons">
         <Button type="button" variant="outline" onClick={suggest}>
-          Use my browser’s time zone
+          Use my time zone
         </Button>
         {note && <small role="status">{note}</small>}
       </div>
@@ -86,19 +91,17 @@ export function MemoryField({
         </option>
       </NativeSelect>
       <small id={help}>
-        {services.automatic.ready && (
-          <>
-            <strong>We recommend Automatic.</strong> Sammy can pick up details like “I play goalie” in
-            conversation. Paid models review messages for details worth saving.{" "}
-          </>
-        )}
-        <strong>On request</strong> uses saved facts and makes changes only when asked. <strong>Off</strong>{" "}
-        keeps saved facts without using or adding to them. Members can review and remove facts in Settings.
-        History and profile details are separate.
+        {services.automatic.ready &&
+          value !== "automatic" &&
+          "We recommend Automatic. Paid models can save details from conversations. "}
+        {value === "automatic" && "Automatic uses paid models to find and save details from conversations."}
+        {value === "manual" && "Sammy uses saved facts and updates them when asked."}
+        {value === "off" && "Saved facts stay stored. Sammy won’t use or add to them."}
         {!services.memory.ready
-          ? " Memory is unavailable. Check Connections."
+          ? " Memory needs setup."
           : !services.automatic.ready &&
-            " Automatic learning is paused. Eligible messages on Automatic can be processed when it resumes."}
+            value === "automatic" &&
+            " Learning is paused. Eligible messages may be processed when it resumes."}
       </small>
     </label>
   );
@@ -106,11 +109,15 @@ export function MemoryField({
 
 export function ProfileAccess({
   household,
+  profileId,
+  initial,
   choices,
   services,
   onChange,
 }: {
   household: Access;
+  profileId?: string;
+  initial: Access;
   choices: Access;
   services: Installation;
   onChange: (permissions: Access) => void;
@@ -119,16 +126,12 @@ export function ProfileAccess({
   return (
     <>
       <p>
-        <strong>Follow household</strong> allows a tool whenever the household enables it.{" "}
-        <strong>Keep off</strong> blocks the tool for this profile even if it’s enabled later. Check{" "}
-        <Link className="text-link" href={householdAdminUrl("settings") + "#tools"}>
-          household tools
-        </Link>{" "}
-        and{" "}
-        <Link className="text-link" href={householdAdminUrl("connections")}>
-          Connections
-        </Link>{" "}
-        for the other limits.
+        Household tools must be on first. Block keeps a tool off for this profile, even if it’s enabled later.{" "}
+        {profileId && (
+          <Link className="text-link" href={householdAdminUrl("models", profileId) + "#tools"}>
+            Household tools
+          </Link>
+        )}
       </p>
       {features.map((id) => {
         const field = group + id;
@@ -138,7 +141,10 @@ export function ProfileAccess({
             <div>
               <label htmlFor={field}>{controls[id].label}</label>
               <small id={field + "-help"}>
-                <strong aria-live="polite">{state}.</strong> {controls[id].detail}
+                <span aria-live="polite">{state}</span>
+                {household[id] && choices[id] !== initial[id] && (
+                  <span className="tool-warning">{choices[id] ? controls[id].detail : revokeWarning(id)}</span>
+                )}
               </small>
             </div>
             <NativeSelect
@@ -149,7 +155,7 @@ export function ProfileAccess({
               onChange={(event) => onChange({ ...choices, [id]: event.currentTarget.value === "on" })}
             >
               <option value="on">Follow household</option>
-              <option value="off">Keep off</option>
+              <option value="off">Block</option>
             </NativeSelect>
           </div>
         );
@@ -158,52 +164,80 @@ export function ProfileAccess({
   );
 }
 
-export function HouseholdTools({ initial, services }: { initial: Access; services: Installation }) {
+function revokeWarning(id: Feature) {
+  if (id === "devices") return "Saving unpairs existing handhelds.";
+  if (id === "google") return "Saving disconnects linked Google accounts.";
+  if (id === "workspace") return "Saving can cancel projects in progress.";
+  return "Saving can stop work that uses this tool.";
+}
+
+export function HouseholdTools({
+  initial,
+  services,
+  members,
+  ruleProfile,
+}: {
+  initial: Access;
+  services: Installation;
+  members: { name: string; choices: Access }[];
+  ruleProfile?: string;
+}) {
   const [values, update] = useState(initial);
-  const active = features.filter((id) => services[id].ready);
-  const suggested = active.filter((id) => id === "web" || id === "weather");
+  const dirty = features.some((id) => values[id] !== initial[id]);
   return (
     <>
-      <p>
-        Turning on a tool allows it for every profile that follows the household, including profiles created
-        while it was off. A profile’s own restrictions stay in place. Turning a tool off can cancel work that
-        uses it.
-      </p>
-      {suggested.some((id) => !values[id]) && (
-        <div className="guidance-buttons">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              const next = { ...values };
-              for (const id of suggested) next[id] = true;
-              update(next);
-            }}
-          >
-            Select {suggested.length === 2 ? "search and weather" : controls[suggested[0]].label.toLowerCase()}
-          </Button>
-          <small>Check your choices before saving.</small>
-        </div>
-      )}
-      {features.map((id) => (
-        <SwitchField
-          key={id}
-          name={id}
-          label={controls[id].label}
-          checked={values[id]}
-          disabled={!services[id].ready && !initial[id]}
-          onCheckedChange={(allow) => update({ ...values, [id]: allow })}
-          description={(services[id].ready ? "" : "Setup required. ") + controls[id].detail}
-        />
-      ))}
-      {active.length < features.length && (
-        <Link className="text-link" href={householdAdminUrl("connections")}>
-          See what needs setup
+      <div className="tool-intro">
+        <p>New profiles follow the household unless you choose Block.</p>
+        <Link className="text-link" href={householdAdminUrl("controls", ruleProfile) + "#access"}>
+          Set limits by person
         </Link>
-      )}
-      <SettingsSave disabled={features.every((id) => values[id] === initial[id])}>
-        Save household tools
-      </SettingsSave>
+      </div>
+      <div className="tool-switches">
+        {features.map((id) => {
+          const names = members.filter((member) => member.choices[id]).map((member) => member.name);
+          const audience = !members.length
+            ? "No profiles yet"
+            : names.length === 0
+              ? "Blocked for everyone"
+              : names.join(", ");
+          const enabled = values[id];
+          const status = !services[id].ready
+            ? enabled
+              ? "On, needs setup"
+              : "Setup required"
+            : enabled
+              ? ""
+              : "Off";
+          return (
+            <div key={id}>
+              <SwitchField
+                name={id}
+                submitOff
+                label={controls[id].label}
+                checked={enabled}
+                disabled={!services[id].ready && !initial[id]}
+                onCheckedChange={(allow) => update({ ...values, [id]: allow })}
+                description={
+                  status ? status + " · " + (names.length ? "Would allow " : "") + audience : audience
+                }
+              />
+              {enabled !== initial[id] && (
+                <p role="status" className="tool-warning">
+                  {enabled ? controls[id].detail : revokeWarning(id)}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="guidance-controls">
+        {dirty && (
+          <Button variant="ghost" type="button" onClick={() => update(initial)}>
+            Discard
+          </Button>
+        )}
+        <SettingsSave disabled={!dirty}>Save tools</SettingsSave>
+      </div>
     </>
   );
 }

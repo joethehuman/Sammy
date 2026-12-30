@@ -1,8 +1,16 @@
+import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { transaction } from "./db";
 import { setProfileScope } from "./db-scope";
 import { lockProfile, type HouseholdActor, uuid } from "./household";
-import { features, type Allowed, type MemoryMode, type ProfileChoices, memoryChoice } from "./household-access";
+import {
+  features,
+  type Allowed,
+  type MemoryMode,
+  type ProfileChoices,
+  memoryChoice,
+  profileChoices,
+} from "./household-access";
 import {
   adminModelRoles,
   imageModelChoices,
@@ -111,21 +119,26 @@ export function readMemoryChoice(
     return next;
 }
 
+// An incomplete submission must not silently revoke a device, account or job.
+function toggle(form: FormData, name: string) {
+  const values = form.getAll(name);
+  if (values.length !== 1) return;
+  if (values[0] === "on") return true;
+  if (values[0] === "off") return false;
+}
+
 export function parseProfileRules(form: FormData, settings: OwnerSettings, previous?: Rules) {
   const memory = readMemoryChoice(form, settings.services, previous && memoryChoice(previous));
   if (!memory) return "Choose an available memory setting.";
-  const enabled = form.has("quiet");
+  const enabled = toggle(form, "quiet");
+  const streamNotes = toggle(form, "streamNotes");
+  if (enabled === undefined || streamNotes === undefined) return "Check quiet hours and note transcription.";
   const start = String(form.get("start") ?? "");
   const end = String(form.get("end") ?? "");
   if (enabled && (!clock.test(start) || !clock.test(end) || start === end))
     return "Choose different start and end times for quiet hours.";
-  // Older forms omit unchecked tools. New selectors submit "off" explicitly.
-  // Only a single affirmative choice should enable a permission.
-  const permissions = features.map((id) => form.getAll("permit_" + id));
-  if (permissions.some((values) => values.length > 1 || values.some((v) => v !== "on" && v !== "off")))
-    return "Choose Follow household or Keep off for each tool.";
-  const choices = permissions.map(([value]) => value === "on");
-  const streamNotes = form.has("streamNotes");
+  const choices = features.map((id) => toggle(form, "permit_" + id));
+  if (choices.includes(undefined)) return "Choose Follow household or Block for each tool.";
   if (
     streamNotes &&
     !previous?.stream_notes &&
@@ -153,13 +166,40 @@ async function changeRules(client: PoolClient, actor: HouseholdActor, settings: 
   );
 }
 
+// A profile can be added or its restrictions changed without advancing
+// settings_revision. Check the same list shown to the owner under the household lock.
+async function toolAudience(client: PoolClient, household: string) {
+  const { rows } = await client.query<ProfileChoices & { id: string; name: string }>(
+    `SELECT p.id,p.name,${profileRestrictions} FROM profiles p
+      WHERE p.household_id=$1 AND public.sammy_admin_of(p.household_id) ORDER BY p.name,p.id`,
+    [household],
+  );
+  const members = rows.map((row) => ({ id: row.id, name: row.name, choices: profileChoices(row) }));
+  const version = createHash("sha256").update(JSON.stringify(members)).digest("hex");
+  return { members, version };
+}
+
+export function readToolAudience(actor: HouseholdActor) {
+  return transaction(async (client) => {
+    if (actor.role !== "owner") throw new Error("Household admin required");
+    await setProfileScope(client, "", actor.userId);
+    return toolAudience(client, actor.householdId);
+  });
+}
+
 async function changeTools(client: PoolClient, settings: OwnerSettings, household: string, form: FormData) {
   const fields = features.map((id, i) => `allow_${id}=$${i + 2}`);
-  const choices = features.map((id) => form.has(id));
+  const choices = features.map((id) => toggle(form, id));
+  if (choices.includes(undefined)) return "Choose a setting for every tool.";
+  if (
+    form.getAll("audience").length !== 1 ||
+    form.get("audience") !== (await toolAudience(client, household)).version
+  )
+    return conflictNotice;
   const missing = features.find(
     (id, i) => choices[i] && !settings[`allow_${id}`] && !settings.services[id].ready,
   );
-  if (missing) return "This service needs setup. Check Connections before turning it on.";
+  if (missing) return "This service needs setup. Check Connection details before turning it on.";
   await client.query(`UPDATE households SET ${fields.join(",")} WHERE id=$1`, [household, ...choices]);
 }
 
@@ -204,8 +244,7 @@ function singleLine(value: FormDataEntryValue | null, max: number) {
   if (text.length <= max) return text || null;
 }
 
-async function changeDetails(client: PoolClient, household: string, form: FormData) {
-  const zone = String(form.get("timeZone") ?? "").trim();
+async function changeMemberHelp(client: PoolClient, household: string, form: FormData) {
   const name = singleLine(form.get("displayName"), 64);
   const contact = singleLine(form.get("contact"), 160);
   const link = singleLine(form.get("privacyUrl"), 512);
@@ -219,6 +258,16 @@ async function changeDetails(client: PoolClient, household: string, form: FormDa
   } catch {
     return "Use an HTTPS privacy link without sign-in details or leave it blank.";
   }
+  await client.query(`UPDATE households SET display_name=$2,support_contact=$3,privacy_url=$4 WHERE id=$1`, [
+    household,
+    name,
+    contact,
+    link,
+  ]);
+}
+
+async function changeTimeZone(client: PoolClient, household: string, form: FormData) {
+  const zone = String(form.get("timeZone") ?? "").trim();
   try {
     if (zone !== "UTC" && !/^[A-Za-z_]+(?:\/[A-Za-z_0-9+-]+)+$/.test(zone)) throw new Error();
     new Intl.DateTimeFormat("en", { timeZone: zone });
@@ -227,16 +276,15 @@ async function changeDetails(client: PoolClient, household: string, form: FormDa
   } catch {
     return "Choose a time zone supported by both the app and the database.";
   }
-  await client.query(
-    `UPDATE households SET time_zone=$2,display_name=$3,support_contact=$4,
-    privacy_url=$5,confirmed_at=clock_timestamp() WHERE id=$1`,
-    [household, zone, name, contact, link],
-  );
+  await client.query("UPDATE households SET time_zone=$2,confirmed_at=clock_timestamp() WHERE id=$1", [
+    household,
+    zone,
+  ]);
 }
 
 export function changeSettings(
   actor: HouseholdActor,
-  section: "rules" | "tools" | "details" | "models" | "retention",
+  section: "rules" | "tools" | "timeZone" | "help" | "models" | "retention",
   form: FormData,
 ) {
   return transaction(async (client) => {
@@ -248,8 +296,10 @@ export function changeSettings(
         return changeRules(client, actor, settings, form);
       case "tools":
         return changeTools(client, settings, actor.householdId, form);
-      case "details":
-        return changeDetails(client, actor.householdId, form);
+      case "timeZone":
+        return changeTimeZone(client, actor.householdId, form);
+      case "help":
+        return changeMemberHelp(client, actor.householdId, form);
       case "retention": {
         const days = reviewWindows.find((value) => matches(form, "reviewDays", value));
         if (days === undefined) return "Choose Off, 7 days, 30 days or 90 days.";

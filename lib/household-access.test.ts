@@ -22,8 +22,7 @@ test("the profile summary distinguishes a future grant from a persistent restric
     for (const follows of [true, false]) {
       for (const ready of [true, false]) {
         const state = accessState(allowed, follows, ready);
-        const group =
-          state === "Allowed now" ? "available" : state === "Off for this profile" ? "restricted" : "future";
+        const group = state === "Allowed now" ? "available" : state === "Blocked" ? "restricted" : "future";
         for (const id of features) services[id].ready = ready;
         assert.deepEqual(profileAccessSummary(access(allowed), access(follows), services)[group], features);
       }
@@ -81,7 +80,7 @@ test("profile recommendations appear before the disclosure and require an affirm
   assert.match(visible, /value="manual" selected/);
   assert.match(visible, /quicker replies/);
   assert.match(visible, /OpenAI.*even if you cancel/);
-  assert.match(visible, /name="streamNotes"/);
+  assert.match(visible, /role="switch"[^>]*name="streamNotes"/);
   assert.doesNotMatch(visible, /checked=""/);
   assert.match(renderRules({ creating: false, memory: "off" }), /value="off" selected/);
 });
@@ -93,11 +92,11 @@ test("profile recommendations respect service availability and both voice permis
     { ...connected, SAMMY_AUTO_MEMORY: "off", SAMMY_NOTE_TRANSCRIPTION: "file" },
   );
   const paused = renderRules({ services });
-  assert.doesNotMatch(paused, /recommend Automatic|name="streamNotes"/);
+  assert.doesNotMatch(paused, /recommend Automatic|role="switch"[^>]*name="streamNotes"/);
   assert.match(paused, /value="automatic" disabled/);
   assert.match(paused, /OpenAI after release/);
-  assert.doesNotMatch(renderRules({ profile: access(false) }), /name="streamNotes"/);
-  assert.doesNotMatch(renderRules({ household: access(false) }), /name="streamNotes"/);
+  assert.doesNotMatch(renderRules({ profile: access(false) }), /role="switch"[^>]*name="streamNotes"/);
+  assert.doesNotMatch(renderRules({ household: access(false) }), /role="switch"[^>]*name="streamNotes"/);
 
   const saved = renderRules({ creating: false, memory: "automatic", streamNotes: true, services });
   assert.match(saved, /value="automatic" selected/);
