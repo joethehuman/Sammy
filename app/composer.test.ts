@@ -35,10 +35,10 @@ function controls(props: Partial<ComponentProps<typeof Composer>>) {
   return markup(props).match(/<button[^>]+>/g) ?? [];
 }
 
-test("an unconfigured chat directs only the owner to Connections", () => {
+test("an unconfigured chat directs only the owner to Models & tools", () => {
   const owner = markup({ chatReady: false, admin: true });
   const member = markup({ chatReady: false, admin: false });
-  assert.match(owner, /href="\/account\/household\/connections"/);
+  assert.match(owner, /href="\/account\/household\/models#services"/);
   assert.doesNotMatch(owner, /Ask the household owner/);
   assert.match(member, /Ask the household owner/);
   assert.doesNotMatch(member, /href="\/account\/household/);

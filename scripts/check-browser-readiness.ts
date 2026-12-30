@@ -16,7 +16,7 @@ import { lockProfile } from "../lib/household";
 import { stopBrowserWork } from "../lib/stop-work";
 import { db, transaction } from "../lib/db";
 import { scopedDb, setProfileScope } from "../lib/db-scope";
-import { readHouseholdUsage } from "../lib/household-usage";
+import { connectionActivity, readHouseholdUsage } from "../lib/household-usage";
 import { sendBrowserTurn } from "../lib/send-browser-turn";
 
 if (
@@ -652,7 +652,7 @@ try {
   }
   console.log("Passed inline examples, explicit code projects and repeat Send.");
 
-  // Setup must distinguish an allowed exchange from two visible display copies.
+  // Connection details must distinguish an allowed exchange from two visible display copies.
   const trial = await member();
   async function trialActivity() {
     const report = await readHouseholdUsage(
@@ -662,7 +662,11 @@ try {
     return report.usage[0];
   }
   async function reviewedChat() {
-    return (await trialActivity()).reviewedChat;
+    const activity = await connectionActivity(
+      { role: "owner", userId: admin.id, profileId: null, householdId: house },
+      [{ id: trial.profile, name: "Trial" }],
+    );
+    return activity.reviewed === "Trial";
   }
   const live = "gpt-live-1.1";
   for (const [profile, model, seconds, confirmed] of [

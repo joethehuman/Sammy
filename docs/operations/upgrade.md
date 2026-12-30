@@ -31,7 +31,7 @@ Use the **schema-owner login** for the migration command only. Set `RUNTIME_DB_R
 On [App Platform](../start/digitalocean.md), check the pre-deploy job’s database and revision separately from web and worker. Wait for migration success and activation. Keep private networking, trusted egress and database access intact. A production app can still be serving its previous code while the job runs. Stop writes ahead of any incompatible change.
 
 1. Restore the **restricted** web and worker configuration. Verify no installer or owner variables remain. Run `pnpm run doctor --database` on each relevant component.
-2. Start the reviewed server with `pnpm start`. If web queues are off, start the matching separate worker with `pnpm worker`. Verify its startup record. Confirm HTTP 200 from `/api/ready` and check **Connections** as the owner.
+2. Start the reviewed server with `pnpm start`. If web queues are off, start the matching separate worker with `pnpm worker`. Verify its startup record. Confirm HTTP 200 from `/api/ready` and check **Models & tools** as the owner.
 3. Verify a member sign-in, existing conversation, saved version and restricted sibling. Confirm the current time zone, memory mode, review window and disconnected services. Keep provider calls disabled until their use is authorized.
 4. Reopen access gradually. Check cleanup queues and old application instances before considering the rollout complete. Firmware has its own [compatibility and recovery steps](../../firmware/README.md).
 

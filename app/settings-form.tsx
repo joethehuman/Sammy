@@ -77,8 +77,13 @@ export function SettingsForm({
       onChange={() => setEdited(true)}
       onDropCapture={() => setEdited(true)}
       onClickCapture={(event) => {
-        // Picture removal and the custom clock controls don't always fire a native change.
-        if ((event.target as Element).closest(".photo-buttons button, .quiet-clock button")) setEdited(true);
+        // Draft, picture and clock controls don't always fire a native change.
+        if (
+          (event.target as Element).closest(
+            ".photo-buttons button, .quiet-clock button, .guidance-controls button[type=button]",
+          )
+        )
+          setEdited(true);
       }}
       onResetCapture={(event) => {
         // Block React's reset and custom select listeners when the server rejects the submission.

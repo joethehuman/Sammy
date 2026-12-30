@@ -14,7 +14,7 @@ export function ModelSelect({
   initial: string;
   label: string;
   description: string;
-  options: { value: string; label: string; disabled: boolean; rate?: string }[];
+  options: { value: string; label: string; disabled: boolean; rate?: string; last?: string }[];
 }) {
   const [value, setValue] = useState(initial);
   const selected = options.find((option) => option.value === value);
@@ -27,6 +27,7 @@ export function ModelSelect({
         <small id={descriptionId}>
           {description}
           {selected?.rate && <span className="model-rate">{selected.rate}</span>}
+          {selected?.last && <span className="model-rate">{selected.last}</span>}
           {(!selected || selected.disabled) && (
             <strong className="model-unavailable">
               {selected ? "Setup required." : "Choose a replacement to use this job."} You can keep this choice
@@ -42,7 +43,7 @@ export function ModelSelect({
           name={name}
           aria-label={label}
           aria-describedby={descriptionId}
-          defaultValue={initial}
+          value={value}
           onChange={(event) => setValue(event.currentTarget.value)}
         >
           {!initial && (

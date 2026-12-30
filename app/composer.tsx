@@ -399,8 +399,8 @@ export function Composer({
             {admin ? (
               <p>
                 Open{" "}
-                <Link className="text-link" href={householdAdminUrl("connections")}>
-                  Connections
+                <Link className="text-link" href={householdAdminUrl("models") + "#services"}>
+                  Models & tools
                 </Link>{" "}
                 to set up chat and family review.
               </p>

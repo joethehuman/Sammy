@@ -60,8 +60,12 @@ export async function saveHouseholdTools(form: FormData) {
   return saveSection("tools", form);
 }
 
-export async function saveHouseholdDetails(form: FormData) {
-  return saveSection("details", form);
+export async function saveTimeZone(form: FormData) {
+  return saveSection("timeZone", form);
+}
+
+export async function saveMemberHelp(form: FormData) {
+  return saveSection("help", form);
 }
 
 export async function saveReplyRetention(form: FormData) {

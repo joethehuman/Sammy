@@ -1,306 +1,257 @@
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2, Circle, Plug, Route, Waypoints } from "lucide-react";
-import { SettingsSection } from "../components/ui/settings-section";
+import { ArrowUpRight, Cpu, Plug, Settings2 } from "lucide-react";
+import { SettingsDisclosure, SettingsSection } from "../components/ui/settings-section";
 import { accessFrom, controls, features } from "../lib/household-access";
-import { householdAdminUrl } from "../lib/household-admin-url";
-import { householdUrl } from "../lib/household-controls";
-import type { HouseholdUsage } from "../lib/household-usage";
+import { connectionActivity } from "../lib/household-usage";
 import type { HouseholdActor } from "../lib/household";
-import type { OwnerSettings } from "../lib/household-settings";
+import { readToolAudience, type OwnerSettings } from "../lib/household-settings";
 import {
+  imageModelChoices,
   inferenceRoute,
+  modelActivityKey,
   modelJobs,
   modelNames,
+  selectedImageChoice,
   selectedModel,
-  modelActivityKey,
-  type ModelRole,
 } from "../lib/household-models";
 import { modelOptionAvailable } from "../lib/managed-config";
-import { scopedDb } from "../lib/db-scope";
-import { modelDescriptions } from "./settings-models";
+import { modelRateHint, ratesChecked } from "../lib/usage-pricing";
+import { saveHouseholdModels, saveHouseholdTools } from "./household-admin-actions";
+import { HouseholdTools } from "./household-fields";
+import { ModelSelect } from "./model-select";
+import { SettingsForm, SettingsSave } from "./settings-form";
+import { modelDescriptions, modelGroups, type ModelJob } from "./settings-models";
 
-type Person = { id: string; name: string; profile_slug: string | null };
-
-export async function SetupGuide({
-  settings,
-  members,
-  report,
-}: {
-  settings: OwnerSettings;
-  members: Person[];
-  report: Promise<HouseholdUsage>;
-}) {
-  const usage = (await report).usage;
-  const reviewed = members.find((person) => usage.some((item) => item.id === person.id && item.reviewedChat));
-  const first = members[0];
-  const demo = process.env.SAMMY_LOCAL_DEMO === "1";
-  const question = demo ? "Why does ice float?" : "Why can we see the Moon during the day?";
-  const optional = features.filter((id) => !settings[`allow_${id}`] || !settings.services[id].ready);
-  const firstReply = () => {
-    if (reviewed) {
-      const result = demo ? "simulated review" : "review";
-      return [
-        true,
-        "Reviewed reply saved",
-        `Both the question and final reply passed ${result} in ${reviewed.name}’s chat.`,
-        householdUrl(reviewed),
-      ] as const;
-    }
-    if (!settings.services.chat.ready) {
-      return [
-        false,
-        "Set up chat before your first question",
-        "Open Connections to see what’s missing for chat and family review.",
-        householdAdminUrl("connections"),
-      ] as const;
-    }
-    return [
-      false,
-      demo ? "Try the offline example" : "Try a question",
-      first
-        ? `Open ${first.name}’s chat. Try “${question}” This step needs both reviews to pass.`
-        : "Add a profile first. Use fictional details for your first test.",
-      first ? householdUrl(first) : "#profiles",
-    ] as const;
-  };
-  const steps = [
-    [
-      Boolean(settings.confirmed_at),
-      "Confirm household details",
-      "Choose a time zone and the contact members will see.",
-      householdAdminUrl("settings") + "#time-zone",
-    ],
-    [
-      settings.services.chat.ready,
-      demo ? "Inspect the simulated connection" : "Check chat and family review",
-      "See the providers, payer and setup status before sending a message.",
-      householdAdminUrl("connections"),
-    ],
-    [
-      true,
-      "Meet Sammy",
-      "The default personality is ready. Preview a new house rule or keep the defaults.",
-      householdAdminUrl("sammy"),
-    ],
-    [
-      Boolean(first),
-      first ? "Review profile settings" : "Add a profile",
-      settings.services.automatic.ready
-        ? "We recommend Automatic memory so Sammy can learn from conversation. Check parental controls before sharing the login."
-        : "Set up a separate sign-in, choose memory and check parental controls before sharing the login.",
-      first ? householdAdminUrl("controls", first.id) : "#profiles",
-    ],
-    firstReply(),
-  ] as const;
-  return (
-    <SettingsSection id="setup" title="Getting started" icon={<Waypoints />}>
-      <details
-        open={!settings.confirmed_at || !first || !settings.services.chat.ready || !reviewed || demo}
-        className="setup-guide"
-      >
-        <summary>{demo ? "Explore a fictional household" : "Set up your household"}</summary>
-        <ol>
-          {steps.map(([ready, label, help, href]) => (
-            <li key={label}>
-              {ready ? <CheckCircle2 aria-label="Set up" /> : <Circle aria-label="To try" />}
-              <div>
-                <Link className="text-link" href={href}>
-                  {label}
-                </Link>
-                <p>{help}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p>
-          Owners can open profiles, review conversations and use permitted connections. Explain this to members
-          before collecting personal information.
-        </p>
-        {optional.length > 0 && (
-          <p>Off or awaiting setup · {optional.map((id) => controls[id].label).join(", ")}</p>
-        )}
-      </details>
-    </SettingsSection>
-  );
-}
-
-type Activity = { provider: "openai" | "digitalocean"; model: string; last: Date };
-async function recordedUsage(actor: HouseholdActor, profiles: Person[]) {
-  const times = new Map<string, Date>();
-  // Profile-scoped reads use the same owner policy as the usage dashboard.
-  for (const profile of profiles) {
-    const { rows } = await scopedDb(profile.id, actor.userId).query<Activity>(
-      `SELECT provider,model,max(occurred_at) AS last FROM profile_usage_events
-       WHERE profile_id=$1 AND kind='provider' AND provider IS NOT NULL AND model IS NOT NULL AND occurred_at>now()-interval '31 days' GROUP BY provider,model`,
-      [profile.id],
-    );
-    for (const item of rows) {
-      const key = modelActivityKey(item.provider, item.model);
-      const old = times.get(key);
-      if (!old || old < item.last) times.set(key, item.last);
-    }
-  }
-  return times;
-}
-
-export async function Connections({
+export async function ModelsAndTools({
   actor,
   settings,
-  members,
+  ruleProfile,
 }: {
   actor: HouseholdActor;
   settings: OwnerSettings;
-  members: Person[];
+  ruleProfile?: string;
 }) {
-  const { services, models } = settings;
-  const active = accessFrom(settings);
+  const { services } = settings;
+  const { members, version } = await readToolAudience(actor);
+  const { times, reviewed } = await connectionActivity(actor, members);
   const demo = process.env.SAMMY_LOCAL_DEMO === "1";
-  const times = await recordedUsage(actor, members);
+  const selected = members.find((member) => member.id === ruleProfile);
+  const extras = {
+    chat: "Chat and review",
+    storage: "Private storage",
+    webImages: "Save web images",
+    photo: "Generative photo edits",
+    memory: "On-request memory",
+    automatic: "Automatic memory",
+    pairing: "New pairing",
+    streamNotes: "Early note transcription",
+  };
+  const checks = [
+    ...Object.entries(extras).map(([key, label]) => ({ label, ...services[key as keyof typeof extras] })),
+    ...features.map((id) => ({ label: controls[id].label, ...services[id] })),
+  ];
+  const missing = checks.filter((item) => !item.ready);
+  const initial = accessFrom(settings);
+  return (
+    <>
+      <h1>Models &amp; tools</h1>
+      <div className="settings-stack">
+        <SettingsDisclosure
+          id="routes"
+          title="Models"
+          icon={<Cpu />}
+          status={
+            demo
+              ? "Simulated chat and review"
+              : services.chat.ready
+                ? "Chat and review configured"
+                : "Chat or review needs setup"
+          }
+        >
+          <HouseholdModels settings={settings} times={times} />
+          <Link className="inline-link" href="/account/household/reviews">
+            Project review history <ArrowUpRight size={16} aria-hidden />
+          </Link>
+        </SettingsDisclosure>
+        <SettingsSection id="tools" title="Household tools" icon={<Settings2 />}>
+          <SettingsForm
+            action={saveHouseholdTools}
+            success="Household tools saved."
+            className="form-stack household-rules"
+          >
+            <input type="hidden" name="settingsRevision" value={settings.settings_revision} />
+            <input type="hidden" name="audience" value={version} />
+            <HouseholdTools
+              key={JSON.stringify(initial) + version}
+              initial={initial}
+              services={services}
+              members={members.map(({ name, choices }) => ({ name, choices }))}
+              ruleProfile={selected?.id}
+            />
+          </SettingsForm>
+        </SettingsSection>
+        <SettingsDisclosure
+          id="services"
+          title="Connection details"
+          icon={<Plug />}
+          status={
+            demo
+              ? "Offline demo"
+              : !missing.length
+                ? "All services configured"
+                : missing.length === 1
+                  ? "1 service needs setup"
+                  : missing.length + " services need setup"
+          }
+        >
+          <p>
+            {demo
+              ? "This demo simulates chat and review. It cannot contact providers."
+              : "Checks web server settings only. Verify worker settings, provider access and quota separately."}
+          </p>
+          <p>
+            {reviewed
+              ? "Reviewed reply saved · Both the question and final reply passed " +
+                (demo ? "simulated review" : "review") +
+                " in " +
+                reviewed +
+                "’s chat."
+              : "No fully reviewed web exchange recorded yet."}
+          </p>
+          {!!missing.length && (
+            <ul className="connection-list">
+              {missing.map((item) => (
+                <li key={item.label}>
+                  <strong>{item.label}</strong>
+                  <span>{item.needs.join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {checks.some((item) => item.ready) && (
+            <p>
+              <strong>Configured</strong> ·{" "}
+              {checks
+                .filter((item) => item.ready)
+                .map((item) => item.label)
+                .join(", ")}
+            </p>
+          )}
+          <details className="guidance-disclosure">
+            <summary>What tools share</summary>
+            <div className="guidance-body">
+              {features.map((id) => (
+                <p key={id}>
+                  <strong>{controls[id].label}</strong> · {controls[id].detail}
+                </p>
+              ))}
+              <Link className="inline-link" href="/account/about/privacy">
+                Privacy &amp; help <ArrowUpRight aria-hidden size={16} />
+              </Link>
+            </div>
+          </details>
+        </SettingsDisclosure>
+      </div>
+    </>
+  );
+}
+
+function HouseholdModels({ settings, times }: { settings: OwnerSettings; times: Map<string, Date> }) {
+  const { models } = settings;
+  const imageChoice = selectedImageChoice(models);
   const dates = new Intl.DateTimeFormat("en-US", {
     timeZone: settings.time_zone,
     dateStyle: "medium",
     timeStyle: "short",
   });
+  function lastUse(raw: string, label = "Last use") {
+    const route = inferenceRoute(raw);
+    const when = times.get(modelActivityKey(route.provider, route.model));
+    return when ? label + " · " + dates.format(when) : undefined;
+  }
+
+  function options(role: ModelJob) {
+    if (role === "image")
+      return imageModelChoices
+        .filter((choice) => !choice.legacy || choice.value === imageChoice)
+        .map((choice) => {
+          const canEdit = modelOptionAvailable("imageEdit", choice.imageEdit);
+          const disabled =
+            !modelOptionAvailable("image", choice.image) ||
+            (choice.imageEdit !== selectedModel(models, "imageEdit") && !canEdit);
+          return {
+            value: choice.value,
+            disabled,
+            last:
+              choice.image === choice.imageEdit
+                ? lastUse(choice.image)
+                : [
+                    lastUse(choice.image, "Last use of image model"),
+                    lastUse(choice.imageEdit, "Last use of edit model"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+            label: choice.label + (disabled ? " (setup required)" : canEdit ? "" : " (connect OpenAI to edit)"),
+          };
+        });
+    return modelJobs[role].options.map((value) => {
+      const disabled = !modelOptionAvailable(role, value);
+      const name = modelNames[value];
+      const provider = inferenceRoute(value).provider === "openai" ? "OpenAI Direct" : "DigitalOcean";
+      const payer = name.includes(provider) ? "" : " (" + provider + ")";
+      return {
+        value,
+        disabled,
+        rate: modelRateHint(value),
+        last: lastUse(value),
+        label: name + payer + (disabled ? " (setup required)" : ""),
+      };
+    });
+  }
 
   return (
-    <>
-      <h1>Connections</h1>
-      <p className="settings-intro">
-        {demo
-          ? "This demo uses simulated responses and review. It cannot contact providers."
-          : "This page checks the web server’s settings without sending test requests. Configured services may still need provider approval or quota. Check a separate worker where it runs."}
+    <SettingsForm
+      action={saveHouseholdModels}
+      success="Household models saved."
+      className="form-stack model-settings"
+    >
+      <input type="hidden" name="settingsRevision" value={settings.settings_revision} />
+      <p>
+        New work uses your saved models. OpenAI Direct bills your OpenAI account separately, even for projects
+        on DigitalOcean.
       </p>
-      <div className="settings-stack">
-        <SettingsSection id="routes" title="Who answers and reviews" icon={<Route />}>
+      {modelGroups.map((group) => (
+        <section id={group.id} key={group.id} className="model-group">
+          <h3 tabIndex={-1}>{group.label}</h3>
+          {group.jobs.map((role) => {
+            const initial = role === "image" ? imageChoice : selectedModel(models, role);
+            return (
+              <ModelSelect
+                key={role + initial}
+                name={role === "image" ? "image-model" : role}
+                label={modelJobs[role].label}
+                description={modelDescriptions[role]}
+                options={options(role)}
+                initial={initial ?? ""}
+              />
+            );
+          })}
+        </section>
+      ))}
+      <details className="guidance-disclosure">
+        <summary>Costs and recent use</summary>
+        <div className="guidance-body">
           <p>
-            {services.chat.ready
-              ? demo
-                ? "Simulated chat and review are available."
-                : "Chat and review are configured."
-              : "Chat needs setup. " + services.chat.needs.join(", ") + "."}{" "}
-            Change the choices in{" "}
-            <Link className="text-link" href={householdAdminUrl("models")}>
-              Models
-            </Link>
-            .
+            Text estimates use 10,000 input and 500 output tokens at public rates checked {ratesChecked}. A
+            request can include multiple calls, tools, images, audio or a project computer.
           </p>
           <p>
-            Answering models receive the question, instructions, relevant profile details, conversation and
-            permitted tool results. Reviewers receive the material they check. Usage below covers the last 31
-            days in {settings.time_zone} and can be shared by several jobs. Past activity does not verify a
-            current connection. A configured model still needs the optional services listed below for some jobs.
+            Last use covers the past 31 days in {settings.time_zone} across jobs with the same model and
+            provider. A blank entry means no recorded use. Billing connections are separate.
           </p>
-          <ul className="connection-list">
-            {(Object.keys(modelJobs) as ModelRole[]).map((role) => {
-              const model = selectedModel(models, role);
-              const route = model ? inferenceRoute(model) : undefined;
-              const providerLabel = route?.provider === "openai" ? "OpenAI Direct" : "DigitalOcean";
-              const configured =
-                role === "project" ? services.workspace.ready : model && modelOptionAvailable(role, model);
-              const when = route && times.get(modelActivityKey(route.provider, route.model));
-              return (
-                <li key={role}>
-                  <div>
-                    <strong>{modelJobs[role].label}</strong>
-                    <p>
-                      {role === "imageEdit"
-                        ? "Receives the selected photo and edits requested."
-                        : modelDescriptions[role]}
-                    </p>
-                  </div>
-                  <div>
-                    <strong>{model ? modelNames[model] : "Saved choice no longer supported"}</strong>
-                    <p>
-                      {!model
-                        ? "Choose a replacement in Models."
-                        : demo
-                          ? "Example only"
-                          : (configured ? "Configured" : "Setup required") + " · " + providerLabel}
-                      {model && role === "project" && " · Computer on DigitalOcean"}
-                    </p>
-                    {model && (
-                      <small>
-                        {when ? "Last recorded model use " + dates.format(when) : "No recent recorded use"}
-                      </small>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <p>
-            OpenAI Direct bills the OpenAI account, including for a project running on a DigitalOcean computer.
-            Billing imports use separate credentials. They do not supply inference access or cap charges.
-          </p>
-        </SettingsSection>
-        <SettingsSection id="services" title="Tools & optional services" icon={<Plug />}>
-          <p>
-            Give the operator the missing setting names below. Keep keys in the deployment’s secret store. A
-            configured service also needs permission under{" "}
-            <Link className="text-link" href={householdAdminUrl("settings") + "#tools"}>
-              Household tools
-            </Link>{" "}
-            and{" "}
-            <Link className="text-link" href={householdAdminUrl("controls")}>
-              Parental controls
-            </Link>
-            .
-          </p>
-          <ul className="connection-list">
-            {features.map((id) => (
-              <li key={id}>
-                <div>
-                  <strong>{controls[id].label}</strong>
-                  <p>{controls[id].detail}</p>
-                </div>
-                <div>
-                  <strong>
-                    {!services[id].ready
-                      ? "Setup required"
-                      : active[id]
-                        ? "Allowed by household"
-                        : "Off for everyone"}
-                  </strong>
-                  <p>{services[id].ready ? "Configured" : services[id].needs.join(", ")}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p>
-            Private storage ·{" "}
-            {services.storage.ready
-              ? "Configured. Verify private access and backup recovery separately."
-              : services.storage.needs.join(", ")}
-          </p>
-          <p>
-            Save web images · {services.webImages.ready ? "Configured" : services.webImages.needs.join(", ")}
-          </p>
-          <p>
-            Generative photo edits · {services.photo.ready ? "Configured" : services.photo.needs.join(", ")}
-          </p>
-          <p>On-request memory · {services.memory.ready ? "Configured" : services.memory.needs.join(", ")}</p>
-          <p>
-            Automatic memory · {services.automatic.ready ? "Configured" : services.automatic.needs.join(", ")}
-          </p>
-          <p>New pairing · {services.pairing.ready ? "Configured" : services.pairing.needs.join(", ")}</p>
-          <p>
-            Voice uses OpenAI Direct. Handheld notes reach your server while recording. By default, OpenAI
-            receives them after release. Live calls send audio continuously. Browser dictation sends a stopped
-            recording.
-          </p>
-          {services.devices.ready && (
-            <p>
-              Early note transcription ·{" "}
-              {services.streamNotes.ready
-                ? "Available. For quicker replies, choose Transcribe notes while recording in the rules for each profile with handheld voice. OpenAI can receive audio even if the note is canceled."
-                : "To offer this option, the operator must set SAMMY_NOTE_TRANSCRIPTION=live on the web service and restart it."}
-            </p>
-          )}
-          <Link className="inline-link" href="/account/about/privacy">
-            How household data is used <ArrowUpRight aria-hidden size={16} />
-          </Link>
-        </SettingsSection>
-      </div>
-    </>
+        </div>
+      </details>
+      <SettingsSave>Save models</SettingsSave>
+    </SettingsForm>
   );
 }

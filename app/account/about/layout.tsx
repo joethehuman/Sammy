@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { scopedDb } from "../../../lib/db-scope";
 import { householdActor } from "../../../lib/household";
+import { householdUrl } from "../../../lib/household-controls";
 import { Brand } from "../../sammy";
 
 // The About routes are public. Look up operator details only for a signed-in
@@ -11,13 +12,14 @@ async function signedInOperator() {
   if (!request.has("cookie")) return;
   const actor = await householdActor(request);
   if (!actor) return;
-  return (
+  const operator = (
     await scopedDb("", actor.userId).query<{
       display_name: string | null;
       support_contact: string | null;
       privacy_url: string | null;
     }>("SELECT display_name,support_contact,privacy_url FROM households WHERE id=$1", [actor.householdId])
   ).rows[0];
+  if (operator) return { ...operator, profile: actor.role === "member" ? actor.profileId : null };
 }
 
 export default async function AboutLayout({ children }: { children: React.ReactNode }) {
@@ -29,20 +31,25 @@ export default async function AboutLayout({ children }: { children: React.ReactN
           <Link href="/account/about" className="brand-link">
             <Brand />
           </Link>
-          <Link href={operator ? "/" : "/sign-in"} className="text-link">
-            {operator ? "Back to Sammy" : "Sign in"}
+          <Link
+            href={operator?.profile ? householdUrl(operator.profile, "settings") : operator ? "/" : "/sign-in"}
+            className="text-link"
+          >
+            {operator?.profile ? "Back to settings" : operator ? "Back to Sammy" : "Sign in"}
           </Link>
         </div>
       </header>
       <main className="about-page">
         {children}
         <section className="about-copy operator-contact" id="operator">
-          <h2>{operator?.display_name || "Your household"}</h2>
-          <p>For help or to request access or deletion, contact the person who runs your installation.</p>
-          {operator?.support_contact && <p>{operator.support_contact}</p>}
+          <h2>{operator?.display_name || "Need help?"}</h2>
+          <p>
+            To see or remove your information, ask{" "}
+            <strong>{operator?.support_contact || "your household owner"}</strong>.
+          </p>
           {operator?.privacy_url && (
             <a className="text-link" href={operator.privacy_url} rel="noreferrer nofollow">
-              Your operator’s privacy information
+              Household privacy information
             </a>
           )}
         </section>

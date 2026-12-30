@@ -4,7 +4,7 @@
 
 Sammy is a self-hosted AI companion for one household. Ask a question in a browser, pick it up on an optional handheld, or work on a longer project in its own thread. Each person has a sign-in, a conversation, optional memory and a collection of saved work. An owner chooses how Sammy responds and what each person can do.
 
-[Take the illustrated tour](docs/household/walkthrough.md) · [Set system instructions](docs/household/sammy.md) · [Set parental controls](docs/household/controls.md) · [Install the web app](docs/start/web.md) · [Deploy to DigitalOcean](docs/start/digitalocean.md)
+[Take the illustrated tour](docs/household/walkthrough.md) · [Set custom instructions](docs/household/sammy.md) · [Set parental controls](docs/household/controls.md) · [Install the web app](docs/start/web.md) · [Deploy to DigitalOcean](docs/start/digitalocean.md)
 
 ## Why I built Sammy
 
@@ -22,11 +22,12 @@ As a dad, I also wanted to know what Sammy remembered about each of us and decid
 
 ## Try it locally
 
-For a reproducible demo, start with [Sammy 0.1.2](CHANGELOG.md). If you already have a checkout, run the demo from its root.
+Use the same checkout for the [illustrated tour](docs/household/walkthrough.md) and the demo. Record the commit to repeat the demo later. For a tagged version, follow the instructions in that release.
 
 ```sh
-git clone --branch v0.1.2 --single-branch https://github.com/joethehuman/Sammy.git
+git clone --branch main --single-branch https://github.com/joethehuman/Sammy.git
 cd Sammy
+git rev-parse HEAD
 ```
 
 **With Docker and Compose** on this computer, run one command from the checkout. See [Docker setup and cleanup](docs/start/demo.md#start-with-docker). The first build downloads an image and packages.
@@ -45,11 +46,11 @@ pnpm demo
 The launcher builds a temporary site, starts its own database on a private socket and prints a loopback address and three sign-ins that last for this run. You need no cloud account, API key, device or existing database. Use fictional data only.
 
 1. Sign in as **river**. Ask “Why does ice float?” Check the answer and the two simulated review results in your terminal.
-2. In a separate browser profile, sign in as **owner@example.test**. Open **Sammy → Personality & instructions** and try **Hints first**. Preview the instructions, choose **Jump to guidance**, then save and inspect **Version history**.
+2. In a separate browser profile, sign in as **owner@example.test**. Check **Models & tools → Connection details** for **Reviewed reply saved**. Under **Settings → Custom instructions**, try “Give one hint first when we ask about puzzles.” Choose **Save instructions**.
 3. Under **Parental controls**, choose River. Set quiet hours that include the current UTC time. Check that River is paused and Sky can still send a message.
 4. Press **Ctrl+C** in the terminal to remove the temporary installation. For an unattended HTTP and restart check use `pnpm demo:check`.
 
-The demo uses the real app with a scripted science answer and simulated reviews. You can inspect the exact instructions in the example, change a rule and see whom it affects. Testing model behavior or moderation requires a separate installation. See [the illustrated tour](docs/household/walkthrough.md) or [demo setup and troubleshooting](docs/start/demo.md).
+The demo uses the real app with a scripted science answer and simulated reviews. You can save instructions, change a rule and see whom it affects. Testing model behavior or moderation requires a separate installation. See [the illustrated tour](docs/household/walkthrough.md) or [demo setup and troubleshooting](docs/start/demo.md).
 
 ## Deploy to DigitalOcean
 
@@ -76,12 +77,12 @@ For the experience we have at home, start with the built-in personality and give
 | --- | --- | --- |
 | Keep accounts and history | [Set up the web app](docs/start/web.md) | A fresh PostgreSQL database, separate migration and runtime logins, a private application secret and a sign-in URL |
 | Get real answers | [Connect providers](docs/operations/providers.md) | A funded text and review route. The default uses DigitalOcean Inference. Check data eligibility before using real personal information |
-| Customize system instructions | [Change Sammy’s style](docs/household/sammy.md) | An owner sign-in. Preview and undo changes without editing code |
+| Customize instructions | [Change Sammy’s style](docs/household/sammy.md) | An owner sign-in to set preferences for everyone or one profile and undo the last edit |
 | Manage access | [Set parental controls](docs/household/controls.md) | A confirmed household clock, decisions about optional tools and [memory](docs/household/memory.md) |
 | Host the app | [DigitalOcean installation](docs/start/digitalocean.md) | Your own private services, deployment secrets and HTTPS. Provisioning and inference can incur charges |
 | Maintain the installation | [Diagnose a problem](docs/operations/diagnostics.md) · [Back up and restore](docs/operations/backup.md) · [Upgrade](docs/operations/upgrade.md) | Access to your installation and its recovery material |
 
-**Check web chat first.** Read [how information is shared](docs/household/privacy.md) before using real names, photos or voices. Confirm the first reviewed answer, then verify any features you plan to offer. No signup page creates an owner. The private setup command provisions the first one. In the household overview follow **Getting started** to confirm the clock, inspect the connections, add a profile and check the first reviewed reply.
+**Check web chat first.** Read [how information is shared](docs/household/privacy.md) before using real names, photos or voices. Confirm the first reviewed answer, then verify any features you plan to offer. No signup page creates an owner. The private setup command provisions the first one. Confirm the household time zone in **Settings**, add a profile in **Overview** and check the first reviewed reply in **Models & tools → Connection details**.
 
 **What it might cost.** The [full DigitalOcean example](docs/start/digitalocean.md) starts around $55/month for web, a separate worker, a small single-node database and Spaces. A smaller web and database setup starts near $25/month where available. Allow for jobs, traffic, inference and project computers. [See assumptions and voice costs](docs/operations/providers.md#estimate-the-cost) before enabling live traffic.
 

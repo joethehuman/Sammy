@@ -67,7 +67,7 @@ export function profileChoices(row: ProfileChoices): Access {
 }
 
 export function accessState(enabled: boolean, permitted: boolean, configured: boolean) {
-  if (!permitted) return "Off for this profile";
+  if (!permitted) return "Blocked";
   if (!enabled) return "Off for everyone";
   return configured ? "Allowed now" : "Setup required";
 }

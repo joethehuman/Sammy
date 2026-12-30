@@ -82,7 +82,10 @@ export function useSettingsSections(ids: string[]) {
       keepAligned = !!id;
       const section = targets.find((target) => target.id === id);
       if (!section) return;
-      section.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+      // A bookmark can lead to a folded panel or a model group inside one.
+      const disclosure = section.closest("details");
+      if (disclosure) disclosure.open = true;
+      section.querySelector<HTMLElement>("summary, h2, h3")?.focus({ preventScroll: true });
       setCurrent(id);
       behavior = animate && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant";
       alignment = scrollTarget(section);

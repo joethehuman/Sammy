@@ -30,6 +30,8 @@ git rev-parse HEAD
 
 Check that `origin` points to your new empty repository and `upstream` points to the original project. Compare the full commit ID with the [published release](https://github.com/joethehuman/Sammy/releases/tag/v0.1.2). Push only the reviewed source.
 
+The commands above pin [0.1.2](https://github.com/joethehuman/Sammy/tree/v0.1.2/docs). Use that checkout’s guides for its screen names. On main, **Models & tools** combines Models, Connections and household tool switches. **Settings** includes custom instructions.
+
 ```bash
 git push --set-upstream origin main
 ```
@@ -260,7 +262,7 @@ sammy_pg_initial_rules
 
 Require a successful owner receipt. Repeating setup for the same address preserves its password. If another owner exists, check the destination. Now [trust only the app](../operations/managed-postgres.md#trust-only-the-app) using `egress.txt`. Confirm there is no remaining setup IP or subnet rule and check readiness again. Remove transient database URLs when no longer needed. Keep [recovery secrets](../operations/backup.md) separately.
 
-Sign in as owner at `$BETTER_AUTH_URL/sign-in`. Confirm the time zone. Check [system instructions](../household/sammy.md), [parental controls](../household/controls.md) and [review behavior](../household/reviews.md). Create two fictional members. Choose **On request** memory for the first and **Off** for the second. Keep Projects off for the second member. Before sending any message, select [Flash for the eight app-side roles](../operations/providers.md#digitalocean-open-models). Keep image generation off. Choose the helper in step 6. [Verify a reviewed exchange](../operations/providers.md#first-real-answer) using the saved choices.
+Sign in as owner at `$BETTER_AUTH_URL/sign-in`. Confirm the time zone in **Settings**. Check [custom instructions](../household/sammy.md), [parental controls](../household/controls.md) and [review behavior](../household/reviews.md). In **Overview**, create two fictional members. Choose **On request** memory for the first and **Off** for the second. Keep Projects off for the second member. Before sending any message, select [Flash for the eight app-side roles](../operations/providers.md#digitalocean-open-models). Keep image generation off. Choose the helper in step 6. [Verify a reviewed exchange](../operations/providers.md#first-real-answer) using the saved choices.
 
 ## 6. Connect Projects
 
@@ -297,7 +299,7 @@ test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$reviewed_sha" &&
     --update-sources --format ID --no-header
 ```
 
-Repeat [deployment verification](#verify-each-deployment) with the new release ID. Check the private egress list still matches PostgreSQL and verify both [configuration policies](../operations/projects.md#check-both-configurations). Confirm all [nine model roles](../operations/providers.md#digitalocean-open-models) in **Models** and the actual connections as owner.
+Repeat [deployment verification](#verify-each-deployment) with the new release ID. Check the private egress list still matches PostgreSQL and verify both [configuration policies](../operations/projects.md#check-both-configurations). Confirm all [nine model roles](../operations/providers.md#digitalocean-open-models) in **Models & tools → Models** and check **Connection details** as owner.
 
 ## 7. Prove the installation works
 
@@ -307,7 +309,7 @@ Use approved, invented inputs. Metered checks use the selected accounts. A succe
 | --- | --- |
 | Access | Owner and two member logins work. Signed-out visits to household pages require login. Signup stays closed. One member cannot read the other’s conversation. |
 | Chat and memory | A streamed answer, both question and answer reviews on that exchange, a useful follow-up, one explicitly requested [memory](../household/memory.md) visible only for the permitted member. Check household and provider activity for Flash. |
-| Controls | Preview, save and restore one fictional instruction. Temporarily set [quiet hours](../household/controls.md) for one member. Confirm a new message is blocked for that member while the other can use chat. Restore the requested settings. |
+| Controls | Save a fictional instruction, edit it and save again. Use the previous text as a draft, then save it to restore the first version. Temporarily set [quiet hours](../household/controls.md) for one member. Confirm a new message is blocked for that member while the other can use chat. Restore the requested settings. |
 | Projects | Perform the [workbook test](../operations/projects.md#workbook-test). Check actual cells, Pro helper, independent verifier, Flash approval, one saved result, denied access, revocation and both session cleanups. Test [preview review](../operations/projects.md#preview-review) with a one-page PDF and inspect the rendered page. |
 | Storage | Upload a disposable private marker using the scoped key. Verify authenticated bytes match, anonymous object reads and bucket listings are denied, then delete the marker and check absence. Generated project downloads live in PostgreSQL and do not prove Spaces works. |
 | Recovery | Check [backup dates and coverage](../operations/backup.md#manual-and-hosted-snapshots) against the first household records. Test restoration to an isolated destination before relying on real household data. Report which checks ran and what remains unverified. |

@@ -2,7 +2,7 @@
 
 **[Report a vulnerability privately](https://github.com/joethehuman/Sammy/security/advisories/new)** for a security or privacy problem in Sammy. Sign in to GitHub and use **Security → Advisories → Report a vulnerability** in the original repository. [GitHub explains who can read a report](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately).
 
-If a fork has no reporting form, use the link above for issues in the original project. For a concern about a particular installation, contact its operator privately. Operators should set a working contact in **Household → Settings → Household details** before inviting members.
+If a fork has no reporting form, use the link above for issues in the original project. For a concern about a particular installation, contact its operator privately. Operators should set a working contact in **Household → Settings → Help for members** before inviting members.
 
 Do not use public issues, discussions, forks or pull requests for a vulnerability report. Avoid posting a public reproduction.
 

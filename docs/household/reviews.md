@@ -4,7 +4,7 @@ A reply can appear in chat or play aloud while Sammy checks it. A later decision
 
 ## Choose how long owners can inspect removed words
 
-Sign in as a household owner. Open **Household → Parental controls → Reply review**. Change **Review history for all profiles** and save. The choice covers everyone, even when a particular profile is selected. Members can see the current choice in **Profile and settings → Privacy & help**.
+Sign in as a household owner. Open **Household → Settings → Removed reply history**, choose how long to **Keep original wording for all profiles** and save. Members can see the current choice in **Settings → Privacy & help**.
 
 | Setting | What happens |
 | --- | --- |
@@ -19,9 +19,9 @@ This setting covers the owner’s private review copy. It leaves ordinary conver
 
 ## Inspect an incident
 
-1. Choose a profile under **Parental controls**. Select **Review history**, or use the review link beside a removed or replaced reply when available.
+1. Choose a profile under **Parental controls**. Select **Review replies for …**, or use the review link beside a removed or replaced reply when available.
 2. Open the record privately. It may contain upsetting text. Look at the question, the words checked, the highlighted passage when available and the reason for the decision. A partial preview cannot establish how much the member saw or heard.
-3. Check the source, time, scheduled expiry and any approved replacement. **Review instructions** shows the current checks. The record’s instruction identifier refers to the version used at the time.
+3. Check the source, time, scheduled expiry and any approved replacement. **Current instructions** shows the current checks. The record’s instruction identifier refers to the version used at the time.
 4. Give feedback if helpful. It records your assessment. It does not republish a reply, retrain a model or change the rules.
 
 Only household owners can see this archive. An eligible chat, voice note, live call or request from a call can have a record. A private Google turn, incomplete capture, missing key or storage error can leave no record or no original wording. Deleting the source can remove its review earlier. A failed archive write never reverses a withdrawal.

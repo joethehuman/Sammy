@@ -10,6 +10,7 @@ import {
   Mic,
   Radio,
   Settings2,
+  ShieldQuestionMark,
   KeyRound,
   Trash2,
 } from "lucide-react";
@@ -221,8 +222,8 @@ export async function DevicesPanel({ userId, profile }: PersonProps) {
         ) : (
           <p className="muted">
             Check{" "}
-            <Link className="text-link" href={householdAdminUrl("connections") + "#services"}>
-              New pairing in Connections
+            <Link className="text-link" href={householdAdminUrl("models") + "#services"}>
+              New pairing in Models & tools
             </Link>{" "}
             and{" "}
             <Link className="text-link" href={householdAdminUrl("controls", profile.id)}>
@@ -379,6 +380,9 @@ export async function SettingsPanel({
           </p>
         )}
         {settings}
+        <Link className="inline-link settings-related" href="/account/about/privacy">
+          <ShieldQuestionMark aria-hidden size={17} /> Privacy &amp; help
+        </Link>
       </div>
     </div>
   );

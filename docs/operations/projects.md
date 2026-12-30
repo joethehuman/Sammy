@@ -103,7 +103,7 @@ node --experimental-strip-types scripts/enroll-sender.ts --workspace < "$WORKSPA
 
 Deploy the runtime settings and bundle build together. Check the active web and worker revisions and migration as described in the [hosting guide](../start/digitalocean.md). Run `pnpm run doctor --database` in a trusted environment with the **restricted runtime** settings. In an App Platform runtime use `node --import tsx scripts/doctor.ts --database`. Check bundles on the process running queues. The doctor uses default models, so it can flag chat and workspace on a Flash-only key even when the saved choices are valid.
 
-In **Household → Models**, save the [DigitalOcean open models](providers.md#digitalocean-open-models), including **DeepSeek V4 Pro 0813** for **Project work** and **DeepSeek V4.1 Flash** for both project reviewers. Check saved settings in **Connections** and verify a [reviewed chat](providers.md#first-real-answer). Keep unrelated tools off.
+In **Models & tools → Models**, save the [DigitalOcean open models](providers.md#digitalocean-open-models), including **DeepSeek V4 Pro 0813** for **Project work** and **DeepSeek V4.1 Flash** for both project reviewers. Check **Connection details** and verify a [reviewed chat](providers.md#first-real-answer). Keep unrelated tools off.
 
 ### Check both configurations
 
@@ -135,7 +135,7 @@ Expect **Helper and verifier policies matched**. Only a live project proves sess
 
 ### Workbook test
 
-Confirm costs and data transfer for one fictional project. In [Parental controls](../household/controls.md), set **Projects & files** to **Keep off** for the second profile. Let just the test profile **Follow household**. Enable the tool under **Settings → Household tools**, sign in as the permitted member and send this request.
+Confirm costs and data transfer for one fictional project. In [Parental controls](../household/controls.md), set **Projects & files** to **Block** for the second profile. Let just the test profile **Follow household**. Enable the tool under **Models & tools → Household tools**, sign in as the permitted member and send this request.
 
 > Start a project and give me a downloadable Excel workbook called planets.xlsx with one sheet named Planets. Use Name and Moons as column headers. Add Earth with 1 and Mars with 2. Use plain values.
 

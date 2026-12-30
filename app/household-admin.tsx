@@ -1,48 +1,36 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { ArrowUpRight, Clock3, History, KeyRound, Plug, Settings2, Shield, Sparkles } from "lucide-react";
+import { ArrowUpRight, Clock3, History, KeyRound, LifeBuoy, Plug, Shield, Sparkles } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
-import { Connections, SetupGuide } from "./household-connections";
-import { HouseholdTools, TimeZoneField } from "./household-fields";
+import { ModelsAndTools } from "./household-connections";
+import { TimeZoneField } from "./household-fields";
 import { accessFrom, memoryChoice, profileChoices } from "../lib/household-access";
 import { readOwnerSettings, profileRules, type OwnerSettings } from "../lib/household-settings";
 import type { HouseholdActor } from "../lib/household";
 import { scopedDb } from "../lib/db-scope";
 import { householdUrl } from "../lib/household-controls";
 import { readHouseholdUsage, type HouseholdUsage } from "../lib/household-usage";
-import {
-  imageModelChoices,
-  modelJobs,
-  modelNames,
-  selectedImageChoice,
-  selectedModel,
-} from "../lib/household-models";
-import { modelOptionAvailable } from "../lib/managed-config";
 import { ownerPasswordMin, ownerPasswordMax } from "../lib/owner-password";
 import type { HouseholdProfile } from "./household-panels";
 import {
   changeOwnerPassword,
-  saveHouseholdModels,
   removeBillingConnection,
   saveBillingConnection,
-  saveHouseholdDetails,
-  saveHouseholdTools,
+  saveTimeZone,
+  saveMemberHelp,
   saveProfileRules,
   saveReplyRetention,
 } from "./household-admin-actions";
-import { instructionHistory } from "../lib/owner-instructions";
+import { editableInstructions } from "../lib/owner-instructions";
 import { InstructionEditor } from "./instruction-editor";
 import { ReplyRetention } from "./reply-retention";
 import { ProfileRules } from "./profile-rules";
 import { CreateProfile } from "./profile-controls";
 import { ProfilePicture } from "./profile-picture";
-import { SettingsSection } from "../components/ui/settings-section";
-import { modelDescriptions, modelGroups, type ModelJob } from "./settings-models";
-import { modelRateHint, ratesChecked } from "../lib/usage-pricing";
-import { ModelSelect } from "./model-select";
+import { SettingsDisclosure, SettingsSection } from "../components/ui/settings-section";
 import { SettingsForm, SettingsSave } from "./settings-form";
 import { ConfirmDisconnect } from "./confirm-disconnect";
 import { householdAdminUrl, replyReviewUrl, type HouseholdSection } from "../lib/household-admin-url";
@@ -82,29 +70,14 @@ export async function HouseholdAdmin({
   if (actor.role !== "owner") throw new Error("Household admin required");
   const settings = await readOwnerSettings(actor);
   if (!settings) throw new Error("Household settings unavailable.");
-  if (section === "sammy") {
-    return (
-      <>
-        <h1>Sammy</h1>
-        <div className="settings-stack">
-          <GuidancePanel actor={actor} settings={settings} />
-        </div>
-        <p className="small muted">
-          For one person, add extra guidance under{" "}
-          <Link className="text-link" href={householdAdminUrl("controls") + "#guidance"}>
-            Parental controls
-          </Link>
-          . Choose a voice and avatar in their profile settings.
-        </p>
-      </>
-    );
-  }
-  if (section === "models") return <HouseholdModels settings={settings} />;
+  if (section === "models")
+    return <ModelsAndTools actor={actor} settings={settings} ruleProfile={ruleProfile} />;
   if (section === "settings")
     return (
       <>
         <h1>Household settings</h1>
         <HouseholdSettings
+          actor={actor}
           settings={settings}
           data={await readHouseholdUsage(actor, [])}
           billingNotice={notice}
@@ -112,7 +85,6 @@ export async function HouseholdAdmin({
       </>
     );
   const profiles = await adminProfiles(actor);
-  if (section === "connections") return <Connections settings={settings} actor={actor} members={profiles} />;
   if (section === "controls") {
     const selected =
       ruleProfile === undefined ? profiles[0] : profiles.find((profile) => profile.id === ruleProfile);
@@ -166,9 +138,14 @@ function HouseholdOverview({
 }) {
   return (
     <div className="settings-stack">
-      <Suspense fallback={<LoadingStatus>Checking setup…</LoadingStatus>}>
-        <SetupGuide members={profiles} settings={settings} report={usage} />
-      </Suspense>
+      {!settings.services.chat.ready && (
+        <p className="notice">
+          Chat and review need setup.{" "}
+          <Link className="text-link" href={householdAdminUrl("models") + "#services"}>
+            Check Models &amp; tools
+          </Link>
+        </p>
+      )}
       <Card asChild>
         <section className="section-panel" id="profiles">
           <div className="usage-heading">
@@ -292,40 +269,24 @@ async function ProviderSpend({ report }: { report: Promise<HouseholdUsage> }) {
   );
 }
 
-async function GuidancePanel({
-  actor,
-  selected,
-  settings,
-  rulesRevision,
-}: {
-  actor: HouseholdActor;
-  selected?: AdminProfile;
-  settings: OwnerSettings;
-  rulesRevision?: number;
-}) {
+async function GuidancePanel({ actor, selected }: { actor: HouseholdActor; selected?: AdminProfile }) {
   const profile = selected?.id ?? null;
-  const history = await instructionHistory(actor, profile);
-  // Invalidate an example when its saved permissions or service setup change.
-  // Leave the editor itself mounted so the owner can keep working on a draft.
-  const previewContext = JSON.stringify([
-    rulesRevision,
-    accessFrom(settings),
-    Object.values(settings.services).map((service) => service.ready),
-  ]);
-  return (
-    <SettingsSection
-      id={selected ? "guidance" : "personality"}
-      title={selected ? "Personal instructions" : "Personality & instructions"}
+  const instructions = await editableInstructions(actor, profile);
+  const editor = (
+    <InstructionEditor key={profile ?? "household"} name={selected?.name} profile={profile} {...instructions} />
+  );
+  return selected ? (
+    <SettingsDisclosure
+      id="guidance"
+      title="Custom instructions"
       icon={<Sparkles />}
+      status={instructions.active ? "For " + selected.name : "Household instructions only"}
     >
-      <InstructionEditor
-        key={profile ?? "household"}
-        name={selected?.name}
-        profile={profile}
-        history={history}
-        previewContext={previewContext}
-        zone={settings.time_zone}
-      />
+      {editor}
+    </SettingsDisclosure>
+  ) : (
+    <SettingsSection id="personality" title="Custom instructions" icon={<Sparkles />}>
+      {editor}
     </SettingsSection>
   );
 }
@@ -360,12 +321,12 @@ async function ParentalControls({
             action={saveProfileRules}
             key={selected.id}
           >
-            <p className="muted small">These rules apply in the web app and on paired handheld devices.</p>
             <input type="hidden" name="profile" value={selected.id} />
             <input type="hidden" name="settingsRevision" value={settings.settings_revision} />
             <input type="hidden" name="rulesRevision" value={preference.rules_revision} />
             <ProfileRules
               key={preference.rules_revision}
+              profileId={selected.id}
               household={accessFrom(settings)}
               profile={profileChoices(preference)}
               services={settings.services}
@@ -380,62 +341,36 @@ async function ParentalControls({
         )}
       </SettingsSection>
       {selected && preference && (
-        <GuidancePanel
-          actor={actor}
-          selected={selected}
-          settings={settings}
-          rulesRevision={preference.rules_revision}
-        />
-      )}
-      <SettingsSection id="reply-review" title="Reply review" icon={<History />}>
-        <p>
-          Sammy’s family rules apply before answering. A second check follows ordinary answers as they appear or
-          play. It can withdraw text or stop playback. Someone may already have seen or heard part of the
-          answer. If this check is unavailable, an ordinary reply can stay visible.
-        </p>
-        <p>
-          Files, previews, saved creations and new memories require approval first. Your message has a separate
-          display check.
-        </p>
-        <p>
-          Only owners can inspect saved questions and the original wording of eligible removed or rephrased
-          answers. Some private or incomplete turns have no record. Feedback does not retrain Sammy or change
-          these rules.
-        </p>
-        <SettingsForm
-          success="Review history saved for all profiles."
-          action={saveReplyRetention}
-          className="form-stack household-rules"
-        >
-          <input type="hidden" name="settingsRevision" value={settings.settings_revision} />
-          <ReplyRetention key={settings.reply_review_days} current={settings.reply_review_days} />
-        </SettingsForm>
-        {selected && preference && (
-          <nav className="review-links" aria-label="Family review">
-            <Button asChild variant="outline">
-              <Link href={replyReviewUrl(selected.id)} prefetch={false}>
-                Review history <ArrowUpRight aria-hidden />
+        <>
+          <GuidancePanel key={selected.id} actor={actor} selected={selected} />
+          <SettingsSection id="reply-review" title="Removed & rephrased replies" icon={<History />}>
+            <div className="review-links">
+              <Button asChild variant="outline">
+                <Link href={replyReviewUrl(selected.id)} prefetch={false}>
+                  Review replies for {selected.name} <ArrowUpRight aria-hidden />
+                </Link>
+              </Button>
+              <Link className="text-link small" href={householdAdminUrl("settings") + "#retention"}>
+                {settings.reply_review_days
+                  ? "Kept for " + settings.reply_review_days + " days"
+                  : "History off"}{" "}
+                · Change for everyone
               </Link>
-            </Button>
-            <Link
-              className="text-link text-sm"
-              href={replyReviewUrl(selected.id) + "&instructions=1"}
-              prefetch={false}
-            >
-              Review instructions
-            </Link>
-          </nav>
-        )}
-      </SettingsSection>
+            </div>
+          </SettingsSection>
+        </>
+      )}
     </div>
   );
 }
 
 function HouseholdSettings({
+  actor,
   data,
   billingNotice,
   settings,
 }: {
+  actor: HouseholdActor;
   data: HouseholdUsage;
   billingNotice?: string;
   settings: OwnerSettings;
@@ -448,35 +383,63 @@ function HouseholdSettings({
   });
   return (
     <div className="settings-stack admin-preferences">
-      <SettingsSection title="Household details" id="time-zone" icon={<Clock3 />}>
+      <GuidancePanel actor={actor} />
+      <SettingsDisclosure
+        id="retention"
+        title="Removed reply history"
+        icon={<History />}
+        status={"All profiles · " + (settings.reply_review_days ? settings.reply_review_days + " days" : "Off")}
+      >
         <SettingsForm
-          success="Household details saved."
-          action={saveHouseholdDetails}
+          success="Review history saved for all profiles."
+          action={saveReplyRetention}
           className="form-stack household-rules"
         >
           <input type="hidden" name="settingsRevision" value={settings.settings_revision} />
+          <ReplyRetention key={settings.reply_review_days} current={settings.reply_review_days} />
+        </SettingsForm>
+      </SettingsDisclosure>
+      <SettingsDisclosure
+        title="Household time zone"
+        status={settings.time_zone}
+        id="time-zone"
+        icon={<Clock3 />}
+      >
+        <SettingsForm success="Time zone saved." action={saveTimeZone} className="form-stack household-rules">
+          <input type="hidden" name="settingsRevision" value={settings.settings_revision} />
           <TimeZoneField key={settings.time_zone} initial={settings.time_zone} zones={zones} />
-          <p>
-            The following fields are optional. Signed-in members see them in About. They stay hidden before
-            sign-in and are left out of Sammy’s instructions.
-          </p>
+          <SettingsSave>{settings.confirmed_at ? "Save time zone" : "Confirm time zone"}</SettingsSave>
+        </SettingsForm>
+      </SettingsDisclosure>
+      <SettingsDisclosure
+        title="Help for members"
+        status="Optional · Signed in only"
+        id="help"
+        icon={<LifeBuoy />}
+      >
+        <SettingsForm
+          success="Member help saved."
+          action={saveMemberHelp}
+          className="form-stack household-rules"
+        >
+          <input type="hidden" name="settingsRevision" value={settings.settings_revision} />
           <div className="settings-fields">
             <label>
-              Household or operator name
+              Household name
               <Input name="displayName" defaultValue={settings.display_name ?? ""} maxLength={64} />
             </label>
             <label>
-              Help contact
+              Who to ask for help
               <Input
                 name="contact"
                 defaultValue={settings.support_contact ?? ""}
                 maxLength={160}
-                placeholder="Who to ask for help"
+                placeholder="Name or contact details"
               />
             </label>
           </div>
           <label>
-            Privacy information link
+            Privacy link
             <Input
               name="privacyUrl"
               type="url"
@@ -485,26 +448,20 @@ function HouseholdSettings({
               placeholder="https://example.org/privacy"
             />
           </label>
-          <SettingsSave>
-            {settings.confirmed_at ? "Save household details" : "Confirm household details"}
-          </SettingsSave>
+          <div className="guidance-controls">
+            <Link className="text-link small" href="/account/about/privacy">
+              View saved help
+            </Link>
+            <SettingsSave>Save member help</SettingsSave>
+          </div>
         </SettingsForm>
-      </SettingsSection>
-      <SettingsSection title="Household tools" id="tools" icon={<Settings2 />}>
-        <SettingsForm
-          action={saveHouseholdTools}
-          success="Household tools saved."
-          className="form-stack household-rules"
-        >
-          <input type="hidden" name="settingsRevision" value={settings.settings_revision} />
-          <HouseholdTools
-            key={JSON.stringify(accessFrom(settings))}
-            initial={accessFrom(settings)}
-            services={settings.services}
-          />
-        </SettingsForm>
-      </SettingsSection>
-      <SettingsSection title="Billing connections" icon={<Plug />} id="billing">
+      </SettingsDisclosure>
+      <SettingsDisclosure
+        status={billingNotice || data.billing.filter((source) => source.configured).length + " connected"}
+        title="Billing connections"
+        icon={<Plug />}
+        id="billing"
+      >
         {billingNotice && (
           <p className="notice" role="status">
             {billingNotice}
@@ -522,8 +479,8 @@ function HouseholdSettings({
             ))}
           </>
         )}
-      </SettingsSection>
-      <SettingsSection title="Admin password" id="security" icon={<KeyRound />}>
+      </SettingsDisclosure>
+      <SettingsDisclosure title="Admin password" id="security" icon={<KeyRound />}>
         <SettingsForm
           success="Admin password changed."
           action={changeOwnerPassword}
@@ -554,7 +511,7 @@ function HouseholdSettings({
           </label>
           <SettingsSave>Change my password</SettingsSave>
         </SettingsForm>
-      </SettingsSection>
+      </SettingsDisclosure>
     </div>
   );
 }
@@ -668,89 +625,5 @@ function BillingConnection({
         </details>
       )}
     </div>
-  );
-}
-
-function HouseholdModels({ settings }: { settings: OwnerSettings }) {
-  const { models } = settings;
-  const imageChoice = selectedImageChoice(models);
-
-  function options(role: ModelJob) {
-    if (role === "image")
-      return imageModelChoices
-        .filter((choice) => !choice.legacy || choice.value === imageChoice)
-        .map((choice) => {
-          const disabled =
-            !modelOptionAvailable("image", choice.image) ||
-            (choice.imageEdit !== selectedModel(models, "imageEdit") &&
-              !modelOptionAvailable("imageEdit", choice.imageEdit));
-          const canEdit = modelOptionAvailable("imageEdit", choice.imageEdit);
-          return {
-            value: choice.value,
-            disabled,
-            label: choice.label + (disabled ? " (setup required)" : canEdit ? "" : " (connect OpenAI to edit)"),
-          };
-        });
-    return modelJobs[role].options.map((value) => {
-      const disabled = !modelOptionAvailable(role, value);
-      return {
-        value,
-        disabled,
-        rate: modelRateHint(value),
-        label: modelNames[value] + (disabled ? " (setup required)" : ""),
-      };
-    });
-  }
-
-  return (
-    <>
-      <h1>Household models</h1>
-      <p className="settings-intro">
-        Choose a model for each job in your household. New work uses your saved choices. A project step already
-        in progress keeps its model. You can leave unused jobs unchanged. See{" "}
-        <Link className="text-link" href={householdAdminUrl("connections")}>
-          Connections
-        </Link>{" "}
-        for data use, billing and service requirements.
-      </p>
-      <p className="small muted">
-        Text examples use one standard call with 10,000 input and 500 output tokens at public rates checked{" "}
-        {ratesChecked}. Actual costs depend on usage. One request can include several calls, tools, images,
-        audio or a project computer.
-      </p>
-      <SettingsForm
-        action={saveHouseholdModels}
-        success="Household models saved."
-        className="form-stack model-settings"
-      >
-        <input type="hidden" name="settingsRevision" value={settings.settings_revision} />
-        {modelGroups.map((group) => (
-          <section id={group.id} key={group.id} className="model-group">
-            <h2 tabIndex={-1}>{group.label}</h2>
-            {group.jobs.map((role) => {
-              const initial = role === "image" ? imageChoice : selectedModel(models, role);
-              return (
-                <ModelSelect
-                  key={role + initial}
-                  name={role === "image" ? "image-model" : role}
-                  label={modelJobs[role].label}
-                  description={modelDescriptions[role]}
-                  options={options(role)}
-                  initial={initial ?? ""}
-                />
-              );
-            })}
-          </section>
-        ))}
-        <p className="muted small">
-          OpenAI Direct uses your OpenAI account and is billed separately. Choices marked “setup required” need
-          a provider connection or project configuration.
-        </p>
-        <SettingsSave>Save household models</SettingsSave>
-      </SettingsForm>
-      <Link className="inline-link settings-related" href="/account/household/reviews">
-        Project review history <ArrowUpRight size={16} aria-hidden />
-      </Link>
-    </>
   );
 }

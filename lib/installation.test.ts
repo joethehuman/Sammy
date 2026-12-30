@@ -41,7 +41,7 @@ test("the doctor distinguishes a working runtime from optional default chat cred
     );
     assert.equal(result.status, expected, result.stderr);
     assert.ok(!result.stdout.includes(example) && !result.stderr.includes(example));
-    if (expected !== 2) assert.match(result.stdout, /defaults.*Household → Connections/);
+    if (expected !== 2) assert.match(result.stdout, /defaults.*Household → Models & tools/);
     return result.stdout;
   };
   const direct = { ...local, OPENAI_API_KEY: example, DO_INFERENCE_API_KEY: undefined };

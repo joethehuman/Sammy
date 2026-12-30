@@ -2,27 +2,26 @@ import { workspaceContext } from "../../../workspace-context";
 import { noteDisclosure } from "../../../../lib/note-disclosure";
 import { ReviewArchiveNotice } from "./review-archive";
 
-export const metadata = { title: "How Sammy uses your information" };
+export const metadata = { title: "Privacy & help" };
 
 export default async function Privacy() {
   const profile = (await workspaceContext(undefined, undefined))?.profile;
   return (
     <article className="about-copy">
-      <h1>How Sammy uses your information</h1>
+      <h1>Privacy &amp; help</h1>
+      <h2>Who can see my chats?</h2>
       <p>
-        Your household owner can read your chats and open your profile. Other services help Sammy answer. If
-        you’re unsure about sharing something or want help removing it, ask the person who runs your household.{" "}
+        Your household owner can open your profile, read chats and saved files, and use your connected services.
+        Sammy shares information with the services that help answer you.{" "}
         <a className="text-link" href="#operator">
           Find help
         </a>
       </p>
-      <section>
-        <h2>Sammy profiles</h2>
+      <details>
+        <summary>What does Sammy remember?</summary>
         <p>
-          Sammy uses your sign-in, profile settings, and device pairing to deliver your household account. It
-          stores your chats, voice transcripts, memories you keep, saved items, and project files so you can
-          return to them. Sammy uses hosting, speech, and AI services to operate these features. Your household
-          admin can view profile conversations and saved work.
+          Sammy uses your sign-in, profile and device pairing to give you access. It stores chats, voice
+          transcripts, memories, saved items and project files so you can return to them.
         </p>
         <p>
           To personalize chats, calls and voice notes, Sammy shares your profile name and any preferred name,
@@ -31,34 +30,24 @@ export default async function Privacy() {
           share your current age and whether your birthday is today or in the next week. The full date stays in
           your profile. These settings work even when automatic memory is off.
         </p>
+
+        <p>Anyone holding a paired handheld can speak as you. Ask the owner to disconnect a lost device.</p>
         <p>
-          When you dictate in the web app, your browser records your voice for up to 90 seconds. Cancel while
-          recording to discard it. When you stop, send, or reach the time limit, Sammy sends the recording to
-          OpenAI for transcription. Sammy keeps no audio copy. The transcript joins your chat only when you send
-          it.
+          Household and profile instructions go to the answering service. Sammy keeps earlier versions for the
+          owner. Turning memory off stops new saves and the use of saved facts.
         </p>
-      </section>
-      <section>
-        <h2>Who can see your activity</h2>
-        <p>
-          The owner can open your profile, read your conversations, inspect saved work and act using your
-          enabled connections. Someone holding a paired handheld can speak as you. Ask the owner to disconnect a
-          lost device.
-        </p>
+      </details>
+      <details>
+        <summary>Who can see removed replies?</summary>
         <p>
           Sammy’s rules apply before the answer. During chat or a call you can see or hear words before a second
           check finishes. The check may remove an answer, replace it or stop playback. If it is unavailable an
           answer can remain.
         </p>
         <ReviewArchiveNotice />
-        <p>
-          Household and profile instructions go to the answering service. An owner can read previous versions.
-          Ask them to keep private details out. Turning memory off stops new saves and the use of saved facts.
-          You can delete individual facts in Settings. This leaves the original conversation intact.
-        </p>
-      </section>
-      <section>
-        <h2>What leaves this installation</h2>
+      </details>
+      <details>
+        <summary>What does Sammy share?</summary>
         <p>
           Depending on the operator’s choices, DigitalOcean or OpenAI can receive questions, relevant history,
           files, tool results, memory evidence and content for review. A remote project computer can receive
@@ -69,18 +58,28 @@ export default async function Privacy() {
           If you ask Sammy to crop a picture, the service that checks the edit can see previews of the original
           and the cropped picture. Remove anything private before uploading a photo.
         </p>
+        <p>Live calls send audio continuously to OpenAI. {noteDisclosure(profile)}</p>
         <p>
-          Live calls send audio continuously to OpenAI. {noteDisclosure(profile)} Browser dictation sends a
-          recording for transcription when you stop. You can edit the draft before sending a message.
+          When you dictate in the web app, your browser records your voice for up to 90 seconds. Cancel while
+          recording to discard it. When you stop, send, or reach the time limit, Sammy sends the recording to
+          OpenAI for transcription. Sammy keeps no audio copy. The transcript joins your chat only when you send
+          it.
         </p>
         <p>
           Web requests can share a search query or retrieve content from an outside site. Weather requests can
           share a city or coordinates. Browser location requires a separate permission. Turning a tool off
           cannot recall data already sent, erase prior replies or revoke permissions in your browser.
         </p>
-      </section>
-      <section>
-        <h2>What Google Workspace can access</h2>
+      </details>
+      <details>
+        <summary>What can I remove?</summary>
+        <p>
+          Delete a saved fact in Settings → Memory. The original chat stays. You can also disconnect Google in
+          Settings. Ask your household owner for help with other changes.
+        </p>
+      </details>
+      <details>
+        <summary>How does Google Workspace access work?</summary>
         <p>
           When you connect Google, Sammy receives your Google account identifier, email address, and the
           permissions you authorize. Drive, Docs, Sheets, and Slides use file-specific access to work with files
@@ -95,9 +94,7 @@ export default async function Privacy() {
           each action using a one-use reference. Sammy passes the authorized request to Google. Action Gateway
           receives neither Google credentials nor the response content.
         </p>
-      </section>
-      <section>
-        <h2>Using a Google result in Sammy</h2>
+        <h3>Using a Google result in Sammy</h3>
         <p>
           When Sammy reads files or you approve a Gmail search or read, the relevant result may be sent to the
           AI services that provide the reply, including DigitalOcean or OpenAI, to finish your request. Details
@@ -116,9 +113,7 @@ export default async function Privacy() {
           </a>
           .
         </p>
-      </section>
-      <section>
-        <h2>Disconnect and delete</h2>
+        <h3>Disconnect Google and delete its data</h3>
         <p>
           Completed action results are available for up to one hour. Pending requests expire after up to one
           day. Disconnecting Google in Sammy removes the stored connection and action records for that profile.
@@ -136,7 +131,7 @@ export default async function Privacy() {
           Turning off Google access removes the saved refresh credential. You will need to connect again to
           resume using Google. An action already received by Google may still finish.
         </p>
-      </section>
+      </details>
     </article>
   );
 }

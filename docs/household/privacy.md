@@ -1,11 +1,11 @@
 # Decide what can leave your household
 
-Sammy is self-hosted. A real conversation still uses external services. **Use the [offline demo](../start/demo.md) and fictional details until you know who receives each type of information.** Before sharing access, open **Profile and settings → Privacy & help** with a member. Tell them which adults can open their profile, which features are on, how to stop sharing and whom to contact.
+Sammy is self-hosted. A real conversation still uses external services. **Use the [offline demo](../start/demo.md) and fictional details until you know who receives each type of information.** Before sharing access, open **Settings → Privacy & help** with a member. Tell them which adults can open their profile, which features are on, how to stop sharing and whom to contact. An owner can add the household name and contact in **Household → Settings → Help for members**. Only signed-in people see those details.
 
 ## Before using personal information
 
 1. Identify the operator, the owner, the people who will use the installation, their age groups and the applicable rules. An age range adjusts the starting vocabulary. It does not establish eligibility or supply consent.
-2. Check **Household → Connections** and **Models**. Write down each selected job, where it runs, who pays, which data it receives and how long it can retain it. Include review, titles, tools and processing after a conversation ends. A model’s name alone does not tell you which company receives the request.
+2. Check **Household → Models & tools**. Write down each selected job, where it runs, who pays, which data it receives and how long it can retain it. Include review, titles, tools and processing after a conversation ends. A model’s name alone does not tell you which company receives the request.
 3. Verify the account, region, model, endpoint, provider settings and terms for each route. Keep any unverified feature off. Test first with an adult and synthetic information. Arrange supervision and a way to report a problem and request deletion.
 4. Review your own logging, backups, storage access and retention. Decide who can restore data and who can access the restored copy. The distribution supplies no determination of legal compliance or guarantee of suitability for children.
 
@@ -29,7 +29,7 @@ The profile can supply the answering model with a name, optional preferred name 
 | When | What travels | Where to change it |
 | --- | --- | --- |
 | Sign-in and storage | Credentials go to your app. PostgreSQL holds account data, sessions, household choices, messages, memory, project state and file records. Private object storage can hold media and PDFs. | Operator settings, **Manage** and [backup policy](../operations/backup.md) |
-| Chat, titles and review | The selected AI services can receive instructions, profile context, relevant messages, retrieved facts, permitted files and tool results. Reviewers may see questions and proposed or streamed answers. Automatic titles can require a separate model call. | **Models**, **Connections**, [instructions](sammy.md) and [review history](reviews.md) |
+| Chat, titles and review | The selected AI services can receive instructions, profile context, relevant messages, retrieved facts, permitted files and tool results. Reviewers may see questions and proposed or streamed answers. Automatic titles can require a separate model call. | **Models & tools**, [instructions](sammy.md) and [review history](reviews.md) |
 | Memory | Background checks use eligible member messages, related facts and proposed changes. Existing facts can help with later answers. | [Memory mode and removal](memory.md) |
 | Research and pictures | Search queries, page addresses and requests can reach the gateway, search providers and source sites. Selected photos, prompts and generated images can reach model and review services. Even a crop can send previews of the full original and the edit to the visual reviewer. | **Web search & browsing**, **Image creation & editing** and **Projects & files** |
 | Forecasts and location | **Find city** sends the entered name to Open-Meteo. Saving a selection confirms it through a second lookup. Lookups can send cities or coordinates to Open-Meteo or the US National Weather Service. The browser rounds a current position to two decimal places before sending it. A saved home city is a separate setting. | **Weather**, **Current location**, browser permission and **Location & units** |
@@ -56,6 +56,6 @@ Approved transcripts and answers can become part of the conversation. Text and a
 
 - Removing a fact leaves the source conversation intact. Archiving a thread keeps it for later. Deleting a file, deleting a version and hiding a project from Saved have [different effects](files.md).
 - A profile deletion removes its sign-in and app records. Some private objects are deleted asynchronously. Confirm cleanup with the operator. A deleted connected account or revoked permission cannot undo an external write or erase an already delivered answer.
-- Removing extra instructions creates a revision. Earlier guidance remains in owner history. Never put secrets there. For exposed credentials use the [incident checklist](../operations/diagnostics.md#suspected-disclosure).
-- **Reply review** retention applies to the private archive of removed words. It does not expire a conversation, approved replacement, activity record, provider log or backup. Do not assume ordinary history expires automatically.
+- Removing extra instructions creates a revision. Earlier text stays in the database. An owner can load the previous text as a draft. Never put secrets there. For exposed credentials use the [incident checklist](../operations/diagnostics.md#suspected-disclosure).
+- **Removed reply history** applies to the private archive of removed words. It does not expire a conversation, approved replacement, activity record, provider log or backup. Do not assume ordinary history expires automatically.
 - Set retention for database snapshots, private objects, download links and log archives. A restore can bring back earlier profiles, credentials and permissions. Reapply later removals and restrictions before reopening access. Revoke stale sessions, grants and pairings as needed. See [backup and recovery](../operations/backup.md).

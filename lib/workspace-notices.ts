@@ -5,7 +5,7 @@ const notices: Record<string, string> = {
   "password-wrong-password": "The current admin password is incorrect.",
   "password-invalid-length": "Use 16–128 characters for your new admin password.",
   "password-unavailable": "Your admin credential is unavailable.",
-  "chat-setup": "Sammy needs a chat and review connection. Ask the household owner to check Connections.",
+  "chat-setup": "Sammy needs a chat and review connection. Ask the household owner to check Models & tools.",
   "files-unavailable": "File work is unavailable for this profile.",
   "asset-unavailable":
     "Sammy can’t use that version. You can still open or download any copies available in Saved.",
@@ -41,7 +41,7 @@ const notices: Record<string, string> = {
   "pair-approved": "Pairing approved. Your handheld device can now finish connecting.",
   "pair-invalid": "That pairing code is invalid or expired. Request a fresh code on the device.",
   "pair-unavailable":
-    "Check New pairing in Connections and Handheld voice in Parental controls. Then try again in a minute.",
+    "Check New pairing in Models & tools and Handheld voice in Parental controls. Then try again in a minute.",
   "device-revoked": "Device disconnected.",
   "device-unavailable": "The device couldn’t be disconnected.",
   "invalid-profile": "Check the profile name and settings.",
